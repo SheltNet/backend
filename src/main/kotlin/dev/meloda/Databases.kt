@@ -1,9 +1,6 @@
 package dev.meloda
 
-import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
 import com.codahale.metrics.*
-import dev.hayden.KHealth
 import io.github.flaxoos.ktor.server.plugins.ratelimiter.*
 import io.github.flaxoos.ktor.server.plugins.ratelimiter.implementations.*
 import io.ktor.http.*
@@ -20,30 +17,24 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
+import org.jetbrains.exposed.sql.*
+import org.slf4j.event.*
 import java.sql.Connection
 import java.sql.DriverManager
-import java.time.Duration
-import java.util.concurrent.TimeUnit
-import kotlin.time.Duration.Companion.seconds
-import org.jetbrains.exposed.sql.*
-import org.koin.dsl.module
-import org.koin.ktor.plugin.Koin
-import org.koin.logger.slf4jLogger
-import org.slf4j.event.*
 
 fun Application.configureDatabases() {
     val dbConnection: Connection = connectToPostgres(embedded = true)
     val cityService = CityService(dbConnection)
-    
+
     routing {
-    
+
         // Create city
         post("/cities") {
             val city = call.receive<City>()
             val id = cityService.create(city)
             call.respond(HttpStatusCode.Created, id)
         }
-    
+
         // Read city
         get("/cities/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -54,7 +45,7 @@ fun Application.configureDatabases() {
                 call.respond(HttpStatusCode.NotFound)
             }
         }
-    
+
         // Update city
         put("/cities/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -62,7 +53,7 @@ fun Application.configureDatabases() {
             cityService.update(id, user)
             call.respond(HttpStatusCode.OK)
         }
-    
+
         // Delete city
         delete("/cities/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -84,7 +75,7 @@ fun Application.configureDatabases() {
             val id = userService.create(user)
             call.respond(HttpStatusCode.Created, id)
         }
-        
+
         // Read user
         get("/users/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -95,7 +86,7 @@ fun Application.configureDatabases() {
                 call.respond(HttpStatusCode.NotFound)
             }
         }
-        
+
         // Update user
         put("/users/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -103,7 +94,7 @@ fun Application.configureDatabases() {
             userService.update(id, user)
             call.respond(HttpStatusCode.OK)
         }
-        
+
         // Delete user
         delete("/users/{id}") {
             val id = call.parameters["id"]?.toInt() ?: throw IllegalArgumentException("Invalid ID")
@@ -112,6 +103,7 @@ fun Application.configureDatabases() {
         }
     }
 }
+
 /**
  * Makes a connection to a Postgres database.
  *
