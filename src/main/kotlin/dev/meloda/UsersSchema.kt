@@ -1,13 +1,13 @@
 package dev.meloda
 
+import com.squareup.moshi.JsonClass
 import kotlinx.coroutines.Dispatchers
-import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 
-@Serializable
+@JsonClass(generateAdapter = true)
 data class ExposedUser(val name: String, val age: Int)
 
 class UserService(database: Database) {
