@@ -1,6 +1,7 @@
 package dev.meloda
 
-import dev.meloda.vpn.plugin.configureDatabase
+import dev.meloda.vpn.config.Environment
+import dev.meloda.vpn.config.Environment.initEnvironment
 import dev.meloda.vpn.plugin.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
@@ -11,17 +12,18 @@ import kotlin.properties.Delegates
 fun main() {
     val server = embeddedServer(
         Netty,
-        port = 8080,
-        host = "0.0.0.0",
+        port = Environment.PORT,
+        host = Environment.HOST,
         module = Application::module
     )
-
     server.start(wait = true)
 }
 
 var applicationDb: Database by Delegates.notNull()
 
 fun Application.module() {
+    initEnvironment()
+    configureDatabase()
     configureStatusPages()
     configureHealth()
     configureCallLogging()
@@ -29,7 +31,6 @@ fun Application.module() {
     configureSockets()
     configureDI()
     configureContentNegotiation()
-    configureDatabase()
     configureAuthentication()
     configureRouting()
 }

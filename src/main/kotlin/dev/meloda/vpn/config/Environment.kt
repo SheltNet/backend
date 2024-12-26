@@ -1,0 +1,64 @@
+package dev.meloda.vpn.config
+
+import dev.meloda.vpn.common.getEnvOrElse
+import dev.meloda.vpn.common.getEnvOrNull
+import io.ktor.server.application.*
+import java.io.File
+import java.util.*
+
+object Environment {
+
+    // TODO: 26.12.2024, Danil Nikolaev: improve
+    val IS_IN_DOCKER = getEnvOrElse("IS_DOCKER") { "false" }.toBooleanStrict()
+    val PROJECT_FOLDER: String = if (IS_IN_DOCKER) "" else System.getProperty("user.dir")
+    val CONFIG_FOLDER: String = "$PROJECT_FOLDER/config"
+    val DATA_FOLDER: String = "$PROJECT_FOLDER/data"
+    val HOST: String = getEnvOrNull("HOST") ?: "0.0.0.0"
+    val PORT: Int = getEnvOrNull("PORT")?.toIntOrNull() ?: 8080
+
+    private val properties: Properties? by lazy {
+        val configPropertiesFile = File("$CONFIG_FOLDER/config.properties")
+        if (configPropertiesFile.exists()) {
+            Properties().apply { load(configPropertiesFile.inputStream()) }
+        } else {
+            null
+        }
+    }
+
+    val DATABASE_TYPE: DatabaseType by lazy {
+        val key = "DATABASE_TYPE"
+        val defaultValue = DatabaseType.MEMORY.name
+
+        val value = properties
+            ?.getProperty(key, defaultValue)
+            ?: getEnvOrNull(key)
+            ?: defaultValue
+
+        DatabaseType.valueOf(value)
+    }
+
+    val POSTGRES_URL: String by lazy {
+        val key = "POSTGRES_URL"
+        val defaultValue = ""
+
+        properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
+    }
+
+    val POSTGRES_USER: String by lazy {
+        val key = "POSTGRES_USER"
+        val defaultValue = "postgres"
+
+        properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
+    }
+
+    val POSTGRES_PASSWORD: String by lazy {
+        val key = "POSTGRES_PASSWORD"
+        val defaultValue = "postgres"
+
+        properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
+    }
+
+    fun Application.initEnvironment() {
+        log.info("Database type: $DATABASE_TYPE")
+    }
+}

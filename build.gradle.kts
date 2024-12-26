@@ -8,10 +8,6 @@ plugins {
 group = "dev.meloda"
 version = "0.0.1"
 
-project.ext {
-    set("development", true)
-}
-
 application {
     mainClass.set("dev.meloda.ApplicationKt")
 
@@ -36,6 +32,7 @@ dependencies {
     implementation(libs.h2)
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
+    implementation(libs.sqlite.jdbc)
 
     implementation(libs.khealth)
 

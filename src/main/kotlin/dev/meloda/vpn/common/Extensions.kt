@@ -57,3 +57,14 @@ private suspend inline fun <reified T : Any> respond(
         message = message
     )
 }
+
+fun getEnvOrThrow(name: String): String = System.getenv(name)
+
+fun getEnvOrNull(name: String): String? = runCatching {
+    getEnvOrThrow(name)
+}.fold(
+    onSuccess = { env -> env },
+    onFailure = { null }
+)
+
+fun getEnvOrElse(name: String, defaultValue: () -> String): String = getEnvOrNull(name) ?: defaultValue()
