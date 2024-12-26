@@ -48,13 +48,12 @@ dependencies {
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.auth.jwt)
     implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.serialization.gson)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
     implementation(libs.ktor.client.logging)
-
-    implementation(libs.moshi.core)
-    ksp(libs.moshi.codegen)
+    implementation(libs.ktor.client.content.negotiation)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test.junit)

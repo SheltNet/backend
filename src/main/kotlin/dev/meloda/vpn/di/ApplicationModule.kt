@@ -5,7 +5,8 @@ import org.koin.dsl.module
 val applicationModule = module {
     includes(
         networkClientModule,
-        networkServerModule,
-        controllerModule
+        controllerModule,
+        serviceModule,
+        databaseModule
     )
 }

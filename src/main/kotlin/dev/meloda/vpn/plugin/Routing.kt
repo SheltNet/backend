@@ -1,8 +1,10 @@
 package dev.meloda.vpn.plugin
 
 import dev.meloda.vpn.base.Controller
-import dev.meloda.vpn.controller.AnotherController
-import dev.meloda.vpn.controller.TestController
+import dev.meloda.vpn.controller.ServerController
+import dev.meloda.vpn.controller.SubscriptionController
+import dev.meloda.vpn.controller.UserController
+import dev.meloda.vpn.controller.XUIController
 import io.ktor.server.application.*
 import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.response.*
@@ -14,8 +16,10 @@ import org.koin.ktor.ext.getKoin
 
 fun Application.configureRouting() {
     val controllersClasses = listOf(
-        AnotherController::class,
-        TestController::class
+        XUIController::class,
+        ServerController::class,
+        UserController::class,
+        SubscriptionController::class
     )
     val controllers: List<Controller> = controllersClasses.map {
         @OptIn(KoinInternalApi::class)
@@ -30,8 +34,7 @@ fun Application.configureRouting() {
             }
         }
 
-        webSocket("/ws") {
-            // websocketSession
+        webSocket("/") {
             for (frame in incoming) {
                 if (frame is Frame.Text) {
                     val text = frame.readText()

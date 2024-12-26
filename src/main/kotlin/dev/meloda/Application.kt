@@ -1,9 +1,12 @@
 package dev.meloda
 
+import dev.meloda.vpn.plugin.configureDatabase
 import dev.meloda.vpn.plugin.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import org.jetbrains.exposed.sql.Database
+import kotlin.properties.Delegates
 
 fun main() {
     val server = embeddedServer(
@@ -16,6 +19,8 @@ fun main() {
     server.start(wait = true)
 }
 
+var applicationDb: Database by Delegates.notNull()
+
 fun Application.module() {
     configureStatusPages()
     configureHealth()
@@ -24,7 +29,7 @@ fun Application.module() {
     configureSockets()
     configureDI()
     configureContentNegotiation()
-    configureDatabases()
+    configureDatabase()
     configureAuthentication()
     configureRouting()
 }

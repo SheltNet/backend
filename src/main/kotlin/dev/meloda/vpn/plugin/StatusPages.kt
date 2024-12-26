@@ -1,6 +1,7 @@
 package dev.meloda.vpn.plugin
 
-import com.squareup.moshi.JsonClass
+import dev.meloda.vpn.model.InternalServerError
+import dev.meloda.vpn.model.TooManyRequestsError
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.statuspages.*
@@ -12,27 +13,16 @@ fun Application.configureStatusPages() {
             val retryAfter = call.response.headers["Retry-After"]
             call.respond(
                 status = status,
-                message = TooManyRequestsError(message = "429: Too many requests. Wait for $retryAfter seconds.")
+                message = TooManyRequestsError(message = "Too many requests. Wait for $retryAfter seconds.")
             )
         }
 
         exception<Throwable> { call, cause ->
+            cause.printStackTrace()
             call.respond(
                 status = HttpStatusCode.InternalServerError,
-                message = InternalServerError(message = cause.stackTraceToString())
+                message = InternalServerError(message = "Internal Server Error")
             )
         }
     }
 }
-
-@JsonClass(generateAdapter = true)
-open class BaseError(
-    open val code: Int,
-    open val message: String
-)
-
-@JsonClass(generateAdapter = true)
-data class InternalServerError(override val message: String) : BaseError(code = 500, message = message)
-
-@JsonClass(generateAdapter = true)
-data class TooManyRequestsError(override val message: String) : BaseError(code = 429, message = message)
