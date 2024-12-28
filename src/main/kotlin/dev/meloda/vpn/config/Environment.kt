@@ -39,7 +39,7 @@ object Environment {
 
     val POSTGRES_URL: String by lazy {
         val key = "POSTGRES_URL"
-        val defaultValue = ""
+        val defaultValue = "postgres:5432"
 
         properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
     }
