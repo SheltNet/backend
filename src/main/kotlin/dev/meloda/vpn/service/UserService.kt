@@ -6,9 +6,8 @@ import dev.meloda.vpn.model.UserEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
-import java.util.*
 
-class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
+class UserService(database: Database) : DatabaseService<UserEntity, Int>() {
 
     init {
         transaction(database) {
@@ -16,9 +15,9 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         }
     }
 
-    override suspend fun insert(item: UserEntity): UUID = dbQuery {
+    override suspend fun insert(item: UserEntity): Int = dbQuery {
         Users.insert {
-            it[telegramUserName] = item.telegramUserName
+            it[id] = item.id
             it[secret] = item.secret
         }[Users.id].value
     }
@@ -34,27 +33,25 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             .singleOrNull()
     }
 
-    override suspend fun getById(id: UUID): UserEntity? = dbQuery {
+    override suspend fun getById(id: Int): UserEntity? = dbQuery {
         Users.selectAll()
             .where { Users.id eq id }
             .map(::mapResultRow)
             .singleOrNull()
     }
 
-    override suspend fun update(id: UUID, item: UserEntity): Boolean = dbQuery {
+    override suspend fun update(id: Int, item: UserEntity): Boolean = dbQuery {
         Users.update({ Users.id eq id }) {
-            it[telegramUserName] = item.telegramUserName
             it[secret] = item.secret
         } > 0
     }
 
-    override suspend fun delete(id: UUID): Boolean = dbQuery {
+    override suspend fun delete(id: Int): Boolean = dbQuery {
         Users.deleteWhere { Users.id eq id } > 0
     }
 
     override fun mapResultRow(row: ResultRow): UserEntity = UserEntity(
         id = row[Users.id].value,
-        telegramUserName = row[Users.telegramUserName],
         secret = row[Users.secret]
     )
 }

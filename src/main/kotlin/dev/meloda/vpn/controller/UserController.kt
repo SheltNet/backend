@@ -16,9 +16,41 @@ class UserController(private val service: UserService) : Controller() {
             respondSuccess { users }
         }
         post("/users") {
-            val user = call.receive<UserEntity>()
-            val id = service.insert(user)
+            val user = call.receive<CreateUser>()
+            val id = service.insert(
+                UserEntity(
+                    id = user.telegramUserId,
+                    secret = user.secret
+                )
+            )
             respondSuccess(HttpStatusCode.Created) { id }
+        }
+        delete("/users/{id}") {
+            val id = call.parameters["id"]?.toIntOrNull()!!
+            if (service.delete(id)) {
+                respondSuccess { 1 }
+            }
+        }
+        patch("/users/{id}") {
+            val id = call.parameters["id"]?.toIntOrNull()!!
+            val current = service.getById(id)!!
+            val user = call.receive<UpdateUser>()
+            val new = current.copy(
+                secret = user.secret ?: current.secret
+            )
+
+            if (service.update(id, new)) {
+                respondSuccess { 1 }
+            }
         }
     }
 }
+
+private data class CreateUser(
+    val telegramUserId: Int,
+    val secret: String
+)
+
+private data class UpdateUser(
+    val secret: String?
+)

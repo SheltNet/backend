@@ -1,8 +1,10 @@
 package dev.meloda.vpn.database
 
-import org.jetbrains.exposed.dao.id.UUIDTable
+import org.jetbrains.exposed.sql.Table
 
-object Users : UUIDTable() {
-    val telegramUserName = text("telegram_username").uniqueIndex()
+object Users : Table() {
+    val id = integer("id").uniqueIndex().entityId()
     val secret = text("secret").uniqueIndex()
+
+    override val primaryKey = PrimaryKey(id)
 }
