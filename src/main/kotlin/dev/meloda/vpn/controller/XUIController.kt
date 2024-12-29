@@ -36,85 +36,85 @@ class XUIController(
 ) : Controller() {
 
     override fun Route.routes() {
-        get("/login") {
-            val params = call.request.queryParameters
-            val baseUrl = params["baseUrl"]!!
-            val userName = params["userName"]!!
-            val password = params["password"]!!
+//        get("/login") {
+//            val params = call.request.queryParameters
+//            val baseUrl = params["baseUrl"]!!
+//            val userName = params["userName"]!!
+//            val password = params["password"]!!
+//
+//            val response = logInRequest.invoke(
+//                baseUrl = baseUrl,
+//                userName = userName,
+//                password = password
+//            )
+//
+//            val isSuccess = response.isSuccess && response.getOrThrow().success
+//            if (isSuccess) {
+//                call.respondText { "Success: true" }
+//            } else {
+//                call.respondText { "Success: false\nMessage: ${response.getOrThrow().msg}" }
+//            }
+//        }
 
-            val response = logInRequest.invoke(
-                baseUrl = baseUrl,
-                userName = userName,
-                password = password
-            )
+//        get("/inbounds") {
+//            val params = call.request.queryParameters
+//            val baseUrl = params["baseUrl"]!!
+//
+//            val response = getInboundsRequest.invoke(baseUrl = baseUrl)
+//                .getOrThrow().obj!!.map {
+//                    MappedInbound(
+//                        clientStats = it.clientStats,
+//                        down = it.down,
+//                        enable = it.enable,
+//                        expiryTime = it.expiryTime,
+//                        id = it.id,
+//                        listen = it.listen,
+//                        port = it.port,
+//                        protocol = it.protocol,
+//                        remark = it.remark,
+//                        settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+//                        sniffing = it.sniffing,
+//                        streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+//                        tag = it.tag,
+//                        total = it.total,
+//                        up = it.up
+//                    )
+//                }
+//
+//            call.respond(response)
+//        }
 
-            val isSuccess = response.isSuccess && response.getOrThrow().success
-            if (isSuccess) {
-                call.respondText { "Success: true" }
-            } else {
-                call.respondText { "Success: false\nMessage: ${response.getOrThrow().msg}" }
-            }
-        }
-
-        get("/inbounds") {
-            val params = call.request.queryParameters
-            val baseUrl = params["baseUrl"]!!
-
-            val response = getInboundsRequest.invoke(baseUrl = baseUrl)
-                .getOrThrow().obj!!.map {
-                    MappedInbound(
-                        clientStats = it.clientStats,
-                        down = it.down,
-                        enable = it.enable,
-                        expiryTime = it.expiryTime,
-                        id = it.id,
-                        listen = it.listen,
-                        port = it.port,
-                        protocol = it.protocol,
-                        remark = it.remark,
-                        settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
-                        sniffing = it.sniffing,
-                        streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
-                        tag = it.tag,
-                        total = it.total,
-                        up = it.up
-                    )
-                }
-
-            call.respond(response)
-        }
-
-        get("/inbound/{id}") {
-            val inboundId = call.parameters["id"]?.toIntOrNull()!!
-            val baseUrl = call.request.queryParameters["baseUrl"]!!
-
-            val response = getInboundByIdRequest.invoke(
-                baseUrl = baseUrl,
-                inboundId = inboundId
-            ).getOrThrow()
-
-            val mappedResponse = response.obj?.let {
-                MappedInbound(
-                    clientStats = emptyList(),
-                    down = it.down,
-                    enable = it.enable,
-                    expiryTime = it.expiryTime,
-                    id = it.id,
-                    listen = it.listen,
-                    port = it.port,
-                    protocol = it.protocol,
-                    remark = it.remark,
-                    settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
-                    sniffing = it.sniffing,
-                    streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
-                    tag = it.tag,
-                    total = it.total,
-                    up = it.up
-                )
-            } ?: response
-
-            call.respond(mappedResponse)
-        }
+//        get("/inbound/{id}") {
+//            val inboundId = call.parameters["id"]?.toIntOrNull()!!
+//            val baseUrl = call.request.queryParameters["baseUrl"]!!
+//
+//            val response = getInboundByIdRequest.invoke(
+//                baseUrl = baseUrl,
+//                inboundId = inboundId
+//            ).getOrThrow()
+//
+//            val mappedResponse = response.obj?.let {
+//                MappedInbound(
+//                    clientStats = emptyList(),
+//                    down = it.down,
+//                    enable = it.enable,
+//                    expiryTime = it.expiryTime,
+//                    id = it.id,
+//                    listen = it.listen,
+//                    port = it.port,
+//                    protocol = it.protocol,
+//                    remark = it.remark,
+//                    settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+//                    sniffing = it.sniffing,
+//                    streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+//                    tag = it.tag,
+//                    total = it.total,
+//                    up = it.up
+//                )
+//            } ?: response
+//
+//            call.respond(mappedResponse)
+//        }
 
         get("/sub/{secret}") {
             coroutineScope {

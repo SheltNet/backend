@@ -77,6 +77,13 @@ object Environment {
         properties?.getProperty(key)?.toIntOrNull() ?: getEnvOrNull(key)?.toIntOrNull()
     }
 
+    val API_ONLY_FOR_SUBS: Boolean by lazy {
+        val key = "PROFILE_UPDATE_INTERVAL"
+        val defaultValue = true
+
+        properties?.getProperty(key)?.toBoolean() ?: getEnvOrNull(key)?.toBoolean() ?: defaultValue
+    }
+
     fun Application.initEnvironment() {
         log.info("Database type: $DATABASE_TYPE")
     }
