@@ -38,9 +38,9 @@ private fun Application.connectToPostgres(): Database {
         }
 
         DatabaseType.POSTGRES -> {
-            log.info("Connecting to postgres database at ${Environment.POSTGRES_URL}")
+            log.info("Connecting to postgres database at ${Environment.POSTGRES_URL}/${Environment.POSTGRES_DB}")
             return Database.connect(
-                url = "jdbc:postgresql://${Environment.POSTGRES_URL}",
+                url = "jdbc:postgresql://${Environment.POSTGRES_URL}/${Environment.POSTGRES_DB}",
                 driver = "org.postgresql.Driver",
                 user = Environment.POSTGRES_USER,
                 password = Environment.POSTGRES_PASSWORD

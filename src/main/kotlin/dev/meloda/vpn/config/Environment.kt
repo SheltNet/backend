@@ -37,6 +37,13 @@ object Environment {
         DatabaseType.valueOf(value)
     }
 
+    val POSTGRES_DB: String by lazy {
+        val key = "POSTGRES_DB"
+        val defaultValue = "postgres"
+
+        properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
+    }
+
     val POSTGRES_URL: String by lazy {
         val key = "POSTGRES_URL"
         val defaultValue = "postgres:5432"
