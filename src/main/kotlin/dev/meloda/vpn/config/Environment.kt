@@ -78,7 +78,7 @@ object Environment {
     }
 
     val API_ONLY_FOR_SUBS: Boolean by lazy {
-        val key = "PROFILE_UPDATE_INTERVAL"
+        val key = "API_ONLY_FOR_SUBS"
         val defaultValue = true
 
         properties?.getProperty(key)?.toBoolean() ?: getEnvOrNull(key)?.toBoolean() ?: defaultValue
