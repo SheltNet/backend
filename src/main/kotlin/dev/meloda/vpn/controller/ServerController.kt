@@ -32,6 +32,29 @@ class ServerController(private val service: ServerService) : Controller() {
             )
             respondSuccess(HttpStatusCode.Created) { id }
         }
+        delete("/servers/{id}") {
+            val id = call.parameters["id"]!!.let(UUID::fromString)
+            if (service.delete(id)) {
+                respondSuccess { 1 }
+            }
+        }
+        patch("/servers/{id}") {
+            val id = call.parameters["id"]!!.let(UUID::fromString)
+            val current = service.getById(id)!!
+            val server = call.receive<UpdateServer>()
+            val new = current.copy(
+                locationIndex = server.locationIndex ?: current.locationIndex,
+                url = server.url ?: current.url,
+                name = server.name ?: current.name,
+                port = server.port ?: current.port,
+                subsPath = server.subsPath ?: current.subsPath,
+                subsPort = server.subsPort ?: current.subsPort
+            )
+
+            if (service.update(id, new)) {
+                respondSuccess { 1 }
+            }
+        }
     }
 }
 
@@ -42,4 +65,13 @@ private data class CreateServer(
     val port: Int,
     val subsPath: String,
     val subsPort: Int
+)
+
+private data class UpdateServer(
+    val locationIndex: Int?,
+    val url: String?,
+    val name: String?,
+    val port: Int?,
+    val subsPath: String?,
+    val subsPort: Int?
 )
