@@ -2,6 +2,7 @@ package dev.meloda.vpn.controller
 
 import com.google.gson.Gson
 import dev.meloda.vpn.base.Controller
+import dev.meloda.vpn.config.Environment
 import dev.meloda.vpn.model.ServerEntity
 import dev.meloda.vpn.model.ServerLocation
 import dev.meloda.vpn.service.ServerService
@@ -173,11 +174,12 @@ class XUIController(
                     .joinToString(separator = "\n")
                     .let { Base64.getEncoder().encode(it.toByteArray()).let(::String) }
 
-                call.response.headers.append(
-                    "profile-title",
-                    "meloda-vpn"
-                )
-                call.response.headers.append("profile-update-interval", "4")
+                Environment.PROFILE_TITLE?.let { title ->
+                    call.response.headers.append("profile-title", title)
+                }
+                Environment.PROFILE_UPDATE_INTERVAL?.let { interval ->
+                    call.response.headers.append("profile-update-interval", interval.toString())
+                }
 
                 // TODO: 26.12.2024, Danil Nikolaev: return info
 //                val upload = 0

@@ -65,6 +65,18 @@ object Environment {
         properties?.getProperty(key, defaultValue) ?: getEnvOrNull(key) ?: defaultValue
     }
 
+    val PROFILE_TITLE: String? by lazy {
+        val key = "PROFILE_TITLE"
+
+        properties?.getProperty(key) ?: getEnvOrNull(key)
+    }
+
+    val PROFILE_UPDATE_INTERVAL: Int? by lazy {
+        val key = "PROFILE_UPDATE_INTERVAL"
+
+        properties?.getProperty(key)?.toIntOrNull() ?: getEnvOrNull(key)?.toIntOrNull()
+    }
+
     fun Application.initEnvironment() {
         log.info("Database type: $DATABASE_TYPE")
     }
