@@ -1,1 +1,1 @@
-rootProject.name = "vpnservice"
+rootProject.name = "shelt-backend"

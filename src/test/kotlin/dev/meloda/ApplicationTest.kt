@@ -1,5 +1,6 @@
 package dev.meloda
 
+import dev.meloda.shelt.module
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.testing.*

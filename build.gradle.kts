@@ -5,11 +5,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-group = "dev.meloda"
+group = "dev.meloda.shelt"
 version = "0.0.1"
 
 application {
-    mainClass.set("dev.meloda.ApplicationKt")
+    mainClass.set("dev.meloda.shelt.ApplicationKt")
 
     val isDevelopment: Boolean = project.ext.has("development")
     applicationDefaultJvmArgs = listOf("-Dio.ktor.development=$isDevelopment")
