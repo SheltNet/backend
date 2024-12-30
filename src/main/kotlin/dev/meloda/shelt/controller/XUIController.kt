@@ -170,28 +170,29 @@ class XUIController(
                     .joinToString(separator = "\n")
                     .let { Base64.getEncoder().encode(it.toByteArray()).let(::String) }
 
+                val headersMap = mutableMapOf<String, String>()
+
                 Environment.PROFILE_TITLE?.let { title ->
-                    call.response.headers.append("profile-title", title)
+                    headersMap += "profile-title" to title
                 }
                 Environment.PROFILE_UPDATE_INTERVAL?.let { interval ->
-                    call.response.headers.append("profile-update-interval", interval.toString())
+                    headersMap += "profile-update-interval" to interval.toString()
                 }
 
-                // TODO: 26.12.2024, Danil Nikolaev: return info
-//                val upload = 0
-//                val download = 0
-//                val total = 0
-//                val expire = 0
+                // TODO: 26.12.2024, Danil Nikolaev: return real info
+                val upload = 0
+                val download = 0
+                val total = 0
+                val expire = 0
 
-//                call.response.headers.append("subscription-userinfo", "upload=$upload; download=$download; total=$total; expire=$expire")
-                /*
-                    < profile-web-page-url: https://t.me/
-                    < support-url: https://t.me/
-                    < profile-title: SheltNet
-                    < profile-update-interval: 4
-                    < subscription-userinfo: upload=0; download=75415; total=42949672960
-                    < expires: Wed, 25 Dec 2024 19:03:53 GMT
-                 */
+                headersMap += "subscription-userinfo" to "upload=$upload;download=$download;total=$total;expire=$expire"
+
+                headersMap.forEach { (key, value) ->
+                    call.response.headers.append(
+                        name = key,
+                        value = value
+                    )
+                }
 
                 call.respondText { respondText }
             }

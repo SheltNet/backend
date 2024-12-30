@@ -1,10 +1,7 @@
 package dev.meloda.shelt.plugin
 
 import dev.meloda.shelt.base.Controller
-import dev.meloda.shelt.controller.ServerController
-import dev.meloda.shelt.controller.SubscriptionController
-import dev.meloda.shelt.controller.UserController
-import dev.meloda.shelt.controller.XUIController
+import dev.meloda.shelt.controller.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.response.*
@@ -19,7 +16,8 @@ fun Application.configureRouting() {
         XUIController::class,
         ServerController::class,
         UserController::class,
-        SubscriptionController::class
+        SubscriptionController::class,
+        TokenController::class
     )
     val controllers: List<Controller> = controllersClasses.map {
         @OptIn(KoinInternalApi::class)

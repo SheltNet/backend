@@ -12,47 +12,49 @@ import java.util.*
 class ServerController(private val service: ServerService) : Controller() {
 
     override fun Route.routes() {
-        get("/servers") {
-            val users = service.getAll()
-            respondSuccess { users }
-        }
-        post("/servers") {
-            val server = call.receive<CreateServer>()
-
-            val id = service.insert(
-                ServerEntity(
-                    id = UUID.randomUUID(),
-                    locationIndex = server.locationIndex,
-                    url = server.url,
-                    name = server.name,
-                    port = server.port,
-                    subsPath = server.subsPath,
-                    subsPort = server.subsPort
-                )
-            )
-            respondSuccess(HttpStatusCode.Created) { id }
-        }
-        delete("/servers/{id}") {
-            val id = call.parameters["id"]!!.let(UUID::fromString)
-            if (service.delete(id)) {
-                respondSuccess { 1 }
+        route("/servers") {
+            get {
+                val servers = service.getAll()
+                respondSuccess { servers }
             }
-        }
-        patch("/servers/{id}") {
-            val id = call.parameters["id"]!!.let(UUID::fromString)
-            val current = service.getById(id)!!
-            val server = call.receive<UpdateServer>()
-            val new = current.copy(
-                locationIndex = server.locationIndex ?: current.locationIndex,
-                url = server.url ?: current.url,
-                name = server.name ?: current.name,
-                port = server.port ?: current.port,
-                subsPath = server.subsPath ?: current.subsPath,
-                subsPort = server.subsPort ?: current.subsPort
-            )
+            post {
+                val server = call.receive<CreateServer>()
 
-            if (service.update(id, new)) {
-                respondSuccess { 1 }
+                val id = service.insert(
+                    ServerEntity(
+                        id = UUID.randomUUID(),
+                        locationIndex = server.locationIndex,
+                        url = server.url,
+                        name = server.name,
+                        port = server.port,
+                        subsPath = server.subsPath,
+                        subsPort = server.subsPort
+                    )
+                )
+                respondSuccess(HttpStatusCode.Created) { id }
+            }
+            delete("{id}") {
+                val id = call.parameters["id"]!!.let(UUID::fromString)
+                if (service.delete(id)) {
+                    respondSuccess { 1 }
+                }
+            }
+            patch("{id}") {
+                val id = call.parameters["id"]!!.let(UUID::fromString)
+                val current = service.getById(id)!!
+                val body = call.receive<UpdateServer>()
+                val new = current.copy(
+                    locationIndex = body.locationIndex ?: current.locationIndex,
+                    url = body.url ?: current.url,
+                    name = body.name ?: current.name,
+                    port = body.port ?: current.port,
+                    subsPath = body.subsPath ?: current.subsPath,
+                    subsPort = body.subsPort ?: current.subsPort
+                )
+
+                if (service.update(id, new)) {
+                    respondSuccess { new }
+                }
             }
         }
     }

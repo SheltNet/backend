@@ -34,13 +34,13 @@ class UserController(private val service: UserService) : Controller() {
         patch("/users/{id}") {
             val id = call.parameters["id"]?.toIntOrNull()!!
             val current = service.getById(id)!!
-            val user = call.receive<UpdateUser>()
+            val body = call.receive<UpdateUser>()
             val new = current.copy(
-                token = user.token ?: current.token
+                token = body.token ?: current.token
             )
 
             if (service.update(id, new)) {
-                respondSuccess { 1 }
+                respondSuccess { new }
             }
         }
     }

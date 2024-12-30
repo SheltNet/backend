@@ -16,23 +16,24 @@ class SubscriptionController(
 ) : Controller() {
 
     override fun Route.routes() {
-        get("/subscriptions") {
-            val subscriptions = service.getAll()
-            respondSuccess { subscriptions }
-        }
+        route("/subscriptions") {
+            get {
+                val subscriptions = service.getAll()
+                respondSuccess { subscriptions }
+            }
+            post {
+                val subscription = call.receive<CreateSubscription>()
+                val user = userService.getByToken(subscription.userToken) ?: throw NullPointerException("F off")
 
-        post("/subscriptions") {
-            val subscription = call.receive<CreateSubscription>()
-            val user = userService.getByToken(subscription.userToken) ?: throw NullPointerException("F off")
-
-            val id = service.insert(
-                SubscriptionEntity(
-                    id = UUID.randomUUID(),
-                    userId = user.telegramId,
-                    subscription = subscription.subscription
+                val id = service.insert(
+                    SubscriptionEntity(
+                        id = UUID.randomUUID(),
+                        userId = user.telegramId,
+                        subscription = subscription.subscription
+                    )
                 )
-            )
-            respondSuccess(HttpStatusCode.Created) { id }
+                respondSuccess(HttpStatusCode.Created) { id }
+            }
         }
     }
 }

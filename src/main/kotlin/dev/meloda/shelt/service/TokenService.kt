@@ -15,7 +15,7 @@ class TokenService(database: Database) : DatabaseService<String, UUID>() {
         }
     }
 
-    suspend fun has(token: String): Boolean = dbQuery {
+    suspend fun exists(token: String): Boolean = dbQuery {
         Tokens.selectAll()
             .where { Tokens.token eq token }
             .singleOrNull() != null
