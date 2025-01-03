@@ -28,11 +28,31 @@ class SubscriptionController(
                 val id = service.insert(
                     SubscriptionEntity(
                         id = UUID.randomUUID(),
-                        userId = user.telegramId,
+                        userId = user.id,
                         subscription = subscription.subscription
                     )
                 )
                 respondSuccess(HttpStatusCode.Created) { id }
+            }
+            post("batch") {
+                val subscriptions = call.receive<List<CreateSubscription>>()
+                val entities = subscriptions.map { subscription ->
+                    SubscriptionEntity(
+                        id = UUID.randomUUID(),
+                        userId = userService.getByToken(subscription.userToken)?.id
+                            ?: throw NullPointerException("F off"),
+                        subscription = subscription.subscription
+
+                    )
+                }
+                val ids = service.insertAll(entities)
+                respondSuccess(HttpStatusCode.Created) { ids }
+            }
+            delete("{id}") {
+                val id = call.parameters["id"]!!.let(UUID::fromString)
+                if (service.delete(id)) {
+                    respondSuccess { 1 }
+                }
             }
         }
     }

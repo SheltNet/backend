@@ -10,4 +10,5 @@ val controllerModule = module {
     singleOf(::UserController)
     singleOf(::SubscriptionController)
     singleOf(::TokenController)
+    singleOf(::DatabaseController)
 }

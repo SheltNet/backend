@@ -4,6 +4,6 @@ import java.util.*
 
 data class SubscriptionEntity(
     val id: UUID,
-    val userId: Int,
+    val userId: UUID,
     val subscription: String
 )

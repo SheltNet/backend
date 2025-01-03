@@ -117,7 +117,7 @@ class XUIController(
                 val token = call.parameters["token"]!!
 
                 val user = userService.getByToken(token) ?: throw NullPointerException("Unknown token. F off")
-                val subscriptions = subscriptionService.getAllByUserId(user.telegramId)
+                val subscriptions = subscriptionService.getAllByUserId(user.id)
 
                 if (subscriptions.isEmpty()) {
                     throw NullPointerException("No subs found")

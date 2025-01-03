@@ -6,8 +6,9 @@ import dev.meloda.shelt.model.UserEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
+import java.util.*
 
-class UserService(database: Database) : DatabaseService<UserEntity, Int>() {
+class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
 
     init {
         transaction(database) {
@@ -15,15 +16,15 @@ class UserService(database: Database) : DatabaseService<UserEntity, Int>() {
         }
     }
 
-    override suspend fun insert(item: UserEntity): Int = dbQuery {
-        Users.insert {
-            it[id] = item.telegramId
-            it[token] = item.token
-        }[Users.id].value
-    }
-
     override suspend fun getAll(): List<UserEntity> = dbQuery {
         Users.selectAll().map(::mapResultRow)
+    }
+
+    override suspend fun getById(id: UUID): UserEntity? = dbQuery {
+        Users.selectAll()
+            .where { Users.id eq id }
+            .map(::mapResultRow)
+            .singleOrNull()
     }
 
     suspend fun getByToken(token: String): UserEntity? = dbQuery {
@@ -33,25 +34,40 @@ class UserService(database: Database) : DatabaseService<UserEntity, Int>() {
             .singleOrNull()
     }
 
-    override suspend fun getById(id: Int): UserEntity? = dbQuery {
-        Users.selectAll()
-            .where { Users.id eq id }
-            .map(::mapResultRow)
-            .singleOrNull()
+    override suspend fun insert(entity: UserEntity): UUID = dbQuery {
+        Users.insertAndGetId {
+            it[id] = entity.id
+            it[telegramId] = entity.telegramId
+            it[token] = entity.token
+        }.value
     }
 
-    override suspend fun update(id: Int, item: UserEntity): Boolean = dbQuery {
+    override suspend fun insertAll(entities: List<UserEntity>): List<UUID> = dbQuery {
+        Users.batchInsert(data = entities) { entity ->
+            this[Users.id] = entity.id
+            this[Users.telegramId] = entity.telegramId
+            this[Users.token] = entity.token
+        }.map { row -> row[Users.id].value }
+    }
+
+    override suspend fun update(id: UUID, entity: UserEntity): Boolean = dbQuery {
         Users.update({ Users.id eq id }) {
-            it[token] = item.token
+            it[telegramId] = entity.telegramId
+            it[token] = entity.token
         } > 0
     }
 
-    override suspend fun delete(id: Int): Boolean = dbQuery {
+    override suspend fun delete(id: UUID): Boolean = dbQuery {
         Users.deleteWhere { Users.id eq id } > 0
     }
 
+    override suspend fun deleteAll(): Boolean = dbQuery {
+        Users.deleteAll() > 0
+    }
+
     override fun mapResultRow(row: ResultRow): UserEntity = UserEntity(
-        telegramId = row[Users.id].value,
+        id = row[Users.id].value,
+        telegramId = row[Users.telegramId],
         token = row[Users.token]
     )
 }

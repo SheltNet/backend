@@ -7,47 +7,65 @@ import dev.meloda.shelt.service.UserService
 import io.ktor.http.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import java.util.*
 
 class UserController(private val service: UserService) : Controller() {
 
     override fun Route.routes() {
-        get("/users") {
-            val users = service.getAll()
-            respondSuccess { users }
-        }
-        post("/users") {
-            val user = call.receive<CreateUser>()
-            val id = service.insert(
-                UserEntity(
-                    telegramId = user.telegramUserId,
-                    token = user.token
-                )
-            )
-            respondSuccess(HttpStatusCode.Created) { id }
-        }
-        delete("/users/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()!!
-            if (service.delete(id)) {
-                respondSuccess { 1 }
+        route("/users") {
+            get {
+                val users = service.getAll()
+                respondSuccess { users }
             }
-        }
-        patch("/users/{id}") {
-            val id = call.parameters["id"]?.toIntOrNull()!!
-            val current = service.getById(id)!!
-            val body = call.receive<UpdateUser>()
-            val new = current.copy(
-                token = body.token ?: current.token
-            )
+            post {
+                val user = call.receive<CreateUser>()
+                val id = service.insert(
+                    UserEntity(
+                        id = user.id ?: UUID.randomUUID(),
+                        telegramId = user.telegramUserId,
+                        token = user.token
+                    )
+                )
+                respondSuccess(HttpStatusCode.Created) { id }
+            }
+            post("batch") {
+                val users = call.receive<List<CreateUser>>()
+                val ids = service.insertAll(
+                    users.map { body ->
+                        UserEntity(
+                            id = body.id ?: UUID.randomUUID(),
+                            telegramId = body.telegramUserId,
+                            token = body.token
+                        )
+                    }
+                )
+                respondSuccess(HttpStatusCode.Created) { ids }
+            }
+            delete("{id}") {
+                val id = call.parameters["id"]!!.let(UUID::fromString)
+                if (service.delete(id)) {
+                    respondSuccess { 1 }
+                }
+            }
+            patch("{id}") {
+                val id = call.parameters["id"]!!.let(UUID::fromString)
+                val current = service.getById(id)!!
+                val body = call.receive<UpdateUser>()
+                val new = current.copy(
+                    token = body.token ?: current.token
+                )
 
-            if (service.update(id, new)) {
-                respondSuccess { new }
+                if (service.update(id, new)) {
+                    respondSuccess { new }
+                }
             }
         }
     }
 }
 
 private data class CreateUser(
-    val telegramUserId: Int,
+    val id: UUID?,
+    val telegramUserId: Long,
     val token: String
 )
 

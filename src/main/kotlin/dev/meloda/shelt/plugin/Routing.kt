@@ -17,7 +17,8 @@ fun Application.configureRouting() {
         ServerController::class,
         UserController::class,
         SubscriptionController::class,
-        TokenController::class
+        TokenController::class,
+        DatabaseController::class
     )
     val controllers: List<Controller> = controllersClasses.map {
         @OptIn(KoinInternalApi::class)

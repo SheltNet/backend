@@ -16,17 +16,6 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
         }
     }
 
-    override suspend fun insert(item: ServerEntity): UUID = dbQuery {
-        Servers.insert {
-            it[locationIndex] = item.locationIndex
-            it[url] = item.url
-            it[name] = item.name
-            it[port] = item.port
-            it[subsPath] = item.subsPath
-            it[subsPort] = item.subsPort
-        }[Servers.id].value
-    }
-
     override suspend fun getAll(): List<ServerEntity> = dbQuery {
         Servers.selectAll().map(::mapResultRow)
     }
@@ -38,19 +27,47 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             .singleOrNull()
     }
 
-    override suspend fun update(id: UUID, item: ServerEntity): Boolean = dbQuery {
+    override suspend fun insert(entity: ServerEntity): UUID = dbQuery {
+        Servers.insert {
+            it[id] = entity.id
+            it[locationIndex] = entity.locationIndex
+            it[url] = entity.url
+            it[name] = entity.name
+            it[port] = entity.port
+            it[subsPath] = entity.subsPath
+            it[subsPort] = entity.subsPort
+        }[Servers.id].value
+    }
+
+    override suspend fun insertAll(entities: List<ServerEntity>): List<UUID> = dbQuery {
+        Servers.batchInsert(entities) { entity ->
+            this[Servers.id] = entity.id
+            this[Servers.locationIndex] = entity.locationIndex
+            this[Servers.url] = entity.url
+            this[Servers.name] = entity.name
+            this[Servers.port] = entity.port
+            this[Servers.subsPath] = entity.subsPath
+            this[Servers.subsPort] = entity.subsPort
+        }.map { row -> row[Servers.id].value }
+    }
+
+    override suspend fun update(id: UUID, entity: ServerEntity): Boolean = dbQuery {
         Servers.update({ Servers.id eq id }) {
-            it[locationIndex] = item.locationIndex
-            it[url] = item.url
-            it[name] = item.name
-            it[port] = item.port
-            it[subsPath] = item.subsPath
-            it[subsPort] = item.subsPort
+            it[locationIndex] = entity.locationIndex
+            it[url] = entity.url
+            it[name] = entity.name
+            it[port] = entity.port
+            it[subsPath] = entity.subsPath
+            it[subsPort] = entity.subsPort
         } > 0
     }
 
     override suspend fun delete(id: UUID): Boolean = dbQuery {
         Servers.deleteWhere { Servers.id eq id } > 0
+    }
+
+    override suspend fun deleteAll(): Boolean = dbQuery {
+        Servers.deleteAll() > 0
     }
 
     override fun mapResultRow(row: ResultRow): ServerEntity = ServerEntity(

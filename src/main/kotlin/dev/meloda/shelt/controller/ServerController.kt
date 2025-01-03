@@ -18,20 +18,39 @@ class ServerController(private val service: ServerService) : Controller() {
                 respondSuccess { servers }
             }
             post {
-                val server = call.receive<CreateServer>()
+                val body = call.receive<CreateServer>()
 
                 val id = service.insert(
                     ServerEntity(
-                        id = UUID.randomUUID(),
-                        locationIndex = server.locationIndex,
-                        url = server.url,
-                        name = server.name,
-                        port = server.port,
-                        subsPath = server.subsPath,
-                        subsPort = server.subsPort
+                        id = body.id ?: UUID.randomUUID(),
+                        locationIndex = body.locationIndex,
+                        url = body.url,
+                        name = body.name,
+                        port = body.port,
+                        subsPath = body.subsPath,
+                        subsPort = body.subsPort
                     )
                 )
                 respondSuccess(HttpStatusCode.Created) { id }
+            }
+            post("batch") {
+                val servers = call.receive<List<CreateServer>>()
+
+                val ids = service.insertAll(
+                    servers.map { body ->
+                        ServerEntity(
+                            id = body.id ?: UUID.randomUUID(),
+                            locationIndex = body.locationIndex,
+                            url = body.url,
+                            name = body.name,
+                            port = body.port,
+                            subsPath = body.subsPath,
+                            subsPort = body.subsPort
+
+                        )
+                    }
+                )
+                respondSuccess(HttpStatusCode.Created) { ids }
             }
             delete("{id}") {
                 val id = call.parameters["id"]!!.let(UUID::fromString)
@@ -61,6 +80,7 @@ class ServerController(private val service: ServerService) : Controller() {
 }
 
 private data class CreateServer(
+    val id: UUID?,
     val locationIndex: Int,
     val url: String,
     val name: String,

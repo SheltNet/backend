@@ -8,6 +8,7 @@ logback = "1.5.15"
 postgres = "42.7.4"
 ksp = "2.1.0-1.0.29"
 sqlite-jdbc = "3.45.3.0"
+bcrypt = "0.4"
 
 [libraries]
 ktor-serialization-gson = { module = "io.ktor:ktor-serialization-gson", version.ref = "ktor" }
@@ -35,6 +36,8 @@ ktor-client-logging = { module = "io.ktor:ktor-client-logging", version.ref = "k
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+
+org-mindrot-jbcrypt = { module = "org.mindrot:jbcrypt", version.ref = "bcrypt" }
 
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktor" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }

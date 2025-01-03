@@ -2,6 +2,7 @@ package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.common.respondSuccess
+import dev.meloda.shelt.model.TokenEntity
 import dev.meloda.shelt.service.TokenService
 import io.ktor.http.*
 import io.ktor.server.request.*
@@ -18,8 +19,23 @@ class TokenController(private val service: TokenService) : Controller() {
             }
             post {
                 val body = call.receive<CreateToken>()
-                val id = service.insert(body.token)
+                val id = service.insert(
+                    TokenEntity(
+                        id = body.id ?: UUID.randomUUID(),
+                        token = body.token
+                    )
+                )
                 respondSuccess(HttpStatusCode.Created) { id }
+            }
+            post("batch") {
+                val entities = call.receive<List<CreateToken>>().map { body ->
+                    TokenEntity(
+                        id = body.id ?: UUID.randomUUID(),
+                        token = body.token
+                    )
+                }
+                val ids = service.insertAll(entities)
+                respondSuccess(HttpStatusCode.Created) { ids }
             }
             delete("{id}") {
                 val id = call.parameters["id"]!!.let(UUID::fromString)
@@ -31,8 +47,11 @@ class TokenController(private val service: TokenService) : Controller() {
                 val id = call.parameters["id"]!!.let(UUID::fromString)
                 val current = service.getById(id)!!
                 val body = call.receive<UpdateToken>()
-                val new = body.token ?: current
-                if (service.update(id = id, item = new)) {
+                val new = TokenEntity(
+                    id = id,
+                    token = body.token ?: current.token
+                )
+                if (service.update(id = id, entity = new)) {
                     respondSuccess { new }
                 }
             }
@@ -46,6 +65,7 @@ class TokenController(private val service: TokenService) : Controller() {
 }
 
 private data class CreateToken(
+    val id: UUID?,
     val token: String
 )
 

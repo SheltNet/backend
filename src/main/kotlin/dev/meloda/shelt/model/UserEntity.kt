@@ -1,6 +1,9 @@
 package dev.meloda.shelt.model
 
+import java.util.*
+
 data class UserEntity(
-    val telegramId: Int,
+    val id: UUID,
+    val telegramId: Long,
     val token: String
 )
