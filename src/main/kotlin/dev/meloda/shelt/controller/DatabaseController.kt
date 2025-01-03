@@ -10,6 +10,7 @@ import dev.meloda.shelt.service.ServerService
 import dev.meloda.shelt.service.SubscriptionService
 import dev.meloda.shelt.service.TokenService
 import dev.meloda.shelt.service.UserService
+import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -23,40 +24,42 @@ class DatabaseController(
 ) : Controller() {
 
     override fun Route.routes() {
-        route("/db") {
-            get {
-                with(call) {
-                    val servers = async { serverService.getAll() }.await()
-                    val tokens = async { tokenService.getAll() }.await()
-                    val users = async { userService.getAll() }.await()
-                    val subscriptions = async { subscriptionService.getAll() }.await()
+        authenticate {
+            route("/db") {
+                get {
+                    with(call) {
+                        val servers = async { serverService.getAll() }.await()
+                        val tokens = async { tokenService.getAll() }.await()
+                        val users = async { userService.getAll() }.await()
+                        val subscriptions = async { subscriptionService.getAll() }.await()
 
-                    call.respond(
-                        ExportModel(
-                            users = users,
-                            servers = servers,
-                            subscriptions = subscriptions,
-                            tokens = tokens
+                        call.respond(
+                            ExportModel(
+                                users = users,
+                                servers = servers,
+                                subscriptions = subscriptions,
+                                tokens = tokens
+                            )
                         )
-                    )
+                    }
                 }
-            }
-            post {
-                val body = call.receive<ImportModel>()
-                body.servers?.let { servers -> serverService.insertAll(servers) }
-                body.tokens?.let { tokens -> tokenService.insertAll(tokens) }
-                body.users?.let { users -> userService.insertAll(users) }
-                body.subscriptions?.let { subscriptions -> subscriptionService.insertAll(subscriptions) }
+                post {
+                    val body = call.receive<ImportModel>()
+                    body.servers?.let { servers -> serverService.insertAll(servers) }
+                    body.tokens?.let { tokens -> tokenService.insertAll(tokens) }
+                    body.users?.let { users -> userService.insertAll(users) }
+                    body.subscriptions?.let { subscriptions -> subscriptionService.insertAll(subscriptions) }
 
-                respondSuccess { 1 }
-            }
-            delete {
-                subscriptionService.deleteAll()
-                userService.deleteAll()
-                tokenService.deleteAll()
-                serverService.deleteAll()
+                    respondSuccess { 1 }
+                }
+                delete {
+                    subscriptionService.deleteAll()
+                    userService.deleteAll()
+                    tokenService.deleteAll()
+                    serverService.deleteAll()
 
-                respondSuccess { 1 }
+                    respondSuccess { 1 }
+                }
             }
         }
     }

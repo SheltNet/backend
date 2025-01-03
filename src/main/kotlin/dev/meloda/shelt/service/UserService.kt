@@ -30,8 +30,15 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
     suspend fun getByToken(token: String): UserEntity? = dbQuery {
         Users.selectAll()
             .where { Users.token eq token }
-            .map(::mapResultRow)
             .singleOrNull()
+            ?.let(::mapResultRow)
+    }
+
+    suspend fun getByTelegramId(telegramId: Long): UserEntity? = dbQuery {
+        Users.selectAll()
+            .where { Users.telegramId eq telegramId }
+            .singleOrNull()
+            ?.let(::mapResultRow)
     }
 
     override suspend fun insert(entity: UserEntity): UUID = dbQuery {

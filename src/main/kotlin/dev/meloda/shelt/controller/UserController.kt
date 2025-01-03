@@ -5,6 +5,7 @@ import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.UserEntity
 import dev.meloda.shelt.service.UserService
 import io.ktor.http.*
+import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import java.util.*
@@ -12,51 +13,58 @@ import java.util.*
 class UserController(private val service: UserService) : Controller() {
 
     override fun Route.routes() {
-        route("/users") {
-            get {
-                val users = service.getAll()
-                respondSuccess { users }
-            }
-            post {
-                val user = call.receive<CreateUser>()
-                val id = service.insert(
-                    UserEntity(
-                        id = user.id ?: UUID.randomUUID(),
-                        telegramId = user.telegramUserId,
-                        token = user.token
-                    )
-                )
-                respondSuccess(HttpStatusCode.Created) { id }
-            }
-            post("batch") {
-                val users = call.receive<List<CreateUser>>()
-                val ids = service.insertAll(
-                    users.map { body ->
-                        UserEntity(
-                            id = body.id ?: UUID.randomUUID(),
-                            telegramId = body.telegramUserId,
-                            token = body.token
-                        )
-                    }
-                )
-                respondSuccess(HttpStatusCode.Created) { ids }
-            }
-            delete("{id}") {
-                val id = call.parameters["id"]!!.let(UUID::fromString)
-                if (service.delete(id)) {
-                    respondSuccess { 1 }
+        authenticate {
+            route("/users") {
+                get {
+                    val users = service.getAll()
+                    respondSuccess { users }
                 }
-            }
-            patch("{id}") {
-                val id = call.parameters["id"]!!.let(UUID::fromString)
-                val current = service.getById(id)!!
-                val body = call.receive<UpdateUser>()
-                val new = current.copy(
-                    token = body.token ?: current.token
-                )
+                get("tgid/{tgid}") {
+                    val telegramId = call.parameters["tgid"]?.toLongOrNull()!!
+                    val user = service.getByTelegramId(telegramId)!!
+                    respondSuccess { user }
+                }
+                post {
+                    val user = call.receive<CreateUser>()
+                    val id = service.insert(
+                        UserEntity(
+                            id = user.id ?: UUID.randomUUID(),
+                            telegramId = user.telegramUserId,
+                            token = user.token
+                        )
+                    )
+                    respondSuccess(HttpStatusCode.Created) { id }
+                }
+                post("batch") {
+                    val users = call.receive<List<CreateUser>>()
+                    val ids = service.insertAll(
+                        users.map { body ->
+                            UserEntity(
+                                id = body.id ?: UUID.randomUUID(),
+                                telegramId = body.telegramUserId,
+                                token = body.token
+                            )
+                        }
+                    )
+                    respondSuccess(HttpStatusCode.Created) { ids }
+                }
+                delete("{id}") {
+                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    if (service.delete(id)) {
+                        respondSuccess { 1 }
+                    }
+                }
+                patch("{id}") {
+                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    val current = service.getById(id)!!
+                    val body = call.receive<UpdateUser>()
+                    val new = current.copy(
+                        token = body.token ?: current.token
+                    )
 
-                if (service.update(id, new)) {
-                    respondSuccess { new }
+                    if (service.update(id, new)) {
+                        respondSuccess { new }
+                    }
                 }
             }
         }

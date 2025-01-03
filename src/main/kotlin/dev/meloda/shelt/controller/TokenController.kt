@@ -5,6 +5,7 @@ import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.TokenEntity
 import dev.meloda.shelt.service.TokenService
 import io.ktor.http.*
+import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import java.util.*
@@ -12,53 +13,55 @@ import java.util.*
 class TokenController(private val service: TokenService) : Controller() {
 
     override fun Route.routes() {
-        route("/tokens") {
-            get {
-                val tokens = service.getAll()
-                respondSuccess { tokens }
-            }
-            post {
-                val body = call.receive<CreateToken>()
-                val id = service.insert(
-                    TokenEntity(
-                        id = body.id ?: UUID.randomUUID(),
-                        token = body.token
+        authenticate {
+            route("/tokens") {
+                get {
+                    val tokens = service.getAll()
+                    respondSuccess { tokens }
+                }
+                post {
+                    val body = call.receive<CreateToken>()
+                    val id = service.insert(
+                        TokenEntity(
+                            id = body.id ?: UUID.randomUUID(),
+                            token = body.token
+                        )
                     )
-                )
-                respondSuccess(HttpStatusCode.Created) { id }
-            }
-            post("batch") {
-                val entities = call.receive<List<CreateToken>>().map { body ->
-                    TokenEntity(
-                        id = body.id ?: UUID.randomUUID(),
-                        token = body.token
+                    respondSuccess(HttpStatusCode.Created) { id }
+                }
+                post("batch") {
+                    val entities = call.receive<List<CreateToken>>().map { body ->
+                        TokenEntity(
+                            id = body.id ?: UUID.randomUUID(),
+                            token = body.token
+                        )
+                    }
+                    val ids = service.insertAll(entities)
+                    respondSuccess(HttpStatusCode.Created) { ids }
+                }
+                delete("{id}") {
+                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    if (service.delete(id = id)) {
+                        respondSuccess { 1 }
+                    }
+                }
+                patch("{id}") {
+                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    val current = service.getById(id)!!
+                    val body = call.receive<UpdateToken>()
+                    val new = TokenEntity(
+                        id = id,
+                        token = body.token ?: current.token
                     )
+                    if (service.update(id = id, entity = new)) {
+                        respondSuccess { new }
+                    }
                 }
-                val ids = service.insertAll(entities)
-                respondSuccess(HttpStatusCode.Created) { ids }
-            }
-            delete("{id}") {
-                val id = call.parameters["id"]!!.let(UUID::fromString)
-                if (service.delete(id = id)) {
-                    respondSuccess { 1 }
+                get("{token}/exists") {
+                    val token = call.parameters["token"]!!
+                    val exists = service.exists(token)
+                    respondSuccess { exists }
                 }
-            }
-            patch("{id}") {
-                val id = call.parameters["id"]!!.let(UUID::fromString)
-                val current = service.getById(id)!!
-                val body = call.receive<UpdateToken>()
-                val new = TokenEntity(
-                    id = id,
-                    token = body.token ?: current.token
-                )
-                if (service.update(id = id, entity = new)) {
-                    respondSuccess { new }
-                }
-            }
-            get("{token}/exists") {
-                val token = call.parameters["token"]!!
-                val exists = service.exists(token)
-                respondSuccess { exists }
             }
         }
     }
