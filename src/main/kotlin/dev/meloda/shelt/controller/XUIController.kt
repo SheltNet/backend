@@ -120,7 +120,8 @@ class XUIController(
                 val subscriptions = subscriptionService.getAllByUserId(user.id)
 
                 if (subscriptions.isEmpty()) {
-                    throw NullPointerException("No subs found")
+                    call.respondText { "" }
+                    return@coroutineScope
                 }
 
                 val subIds = subscriptions.map { it.subscription }

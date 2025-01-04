@@ -24,26 +24,26 @@ class SubscriptionController(
                     respondSuccess { subscriptions }
                 }
                 post {
-                    val subscription = call.receive<CreateSubscription>()
-                    val user = userService.getByToken(subscription.userToken) ?: throw NullPointerException("F off")
+                    val body = call.receive<CreateSubscription>()
+                    val user = userService.getByToken(body.userToken) ?: throw NullPointerException("F off")
 
                     val id = service.insert(
                         SubscriptionEntity(
-                            id = UUID.randomUUID(),
+                            id = body.id ?: UUID.randomUUID(),
                             userId = user.id,
-                            subscription = subscription.subscription
+                            subscription = body.subscription
                         )
                     )
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
                     val subscriptions = call.receive<List<CreateSubscription>>()
-                    val entities = subscriptions.map { subscription ->
+                    val entities = subscriptions.map { body ->
                         SubscriptionEntity(
-                            id = UUID.randomUUID(),
-                            userId = userService.getByToken(subscription.userToken)?.id
+                            id = body.id ?: UUID.randomUUID(),
+                            userId = userService.getByToken(body.userToken)?.id
                                 ?: throw NullPointerException("F off"),
-                            subscription = subscription.subscription
+                            subscription = body.subscription
 
                         )
                     }
@@ -56,12 +56,35 @@ class SubscriptionController(
                         respondSuccess { 1 }
                     }
                 }
+                patch("{id}") {
+                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    val current = service.getById(id)!!
+                    val body = call.receive<UpdateSubscription>()
+                    val user = body.userToken?.let { token ->
+                        userService.getByToken(body.userToken)
+                    } ?: userService.getById(current.userId)!!
+
+                    val new = current.copy(
+                        userId = user.id,
+                        subscription = body.subscription ?: current.subscription
+                    )
+
+                    if (service.update(id, new)) {
+                        respondSuccess { new }
+                    }
+                }
             }
         }
     }
 }
 
 private data class CreateSubscription(
+    val id: UUID?,
     val userToken: String,
     val subscription: String
+)
+
+private data class UpdateSubscription(
+    val userToken: String?,
+    val subscription: String?
 )
