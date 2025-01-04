@@ -28,9 +28,11 @@ class ServerController(private val service: ServerService) : Controller() {
                             locationIndex = body.locationIndex,
                             url = body.url,
                             name = body.name,
+                            path = body.path,
                             port = body.port,
                             subsPath = body.subsPath,
-                            subsPort = body.subsPort
+                            subsPort = body.subsPort,
+                            cookie = body.cookie
                         )
                     )
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -46,9 +48,10 @@ class ServerController(private val service: ServerService) : Controller() {
                                 url = body.url,
                                 name = body.name,
                                 port = body.port,
+                                path = body.path,
                                 subsPath = body.subsPath,
-                                subsPort = body.subsPort
-
+                                subsPort = body.subsPort,
+                                cookie = body.cookie
                             )
                         }
                     )
@@ -69,8 +72,10 @@ class ServerController(private val service: ServerService) : Controller() {
                         url = body.url ?: current.url,
                         name = body.name ?: current.name,
                         port = body.port ?: current.port,
+                        path = body.path ?: current.path,
                         subsPath = body.subsPath ?: current.subsPath,
-                        subsPort = body.subsPort ?: current.subsPort
+                        subsPort = body.subsPort ?: current.subsPort,
+                        cookie = body.cookie?.takeIf { it.isNotEmpty() } ?: current.cookie
                     )
 
                     if (service.update(id, new)) {
@@ -88,8 +93,10 @@ private data class CreateServer(
     val url: String,
     val name: String,
     val port: Int,
+    val path: String,
     val subsPath: String,
-    val subsPort: Int
+    val subsPort: Int,
+    val cookie: String?
 )
 
 private data class UpdateServer(
@@ -97,6 +104,8 @@ private data class UpdateServer(
     val url: String?,
     val name: String?,
     val port: Int?,
+    val path: String?,
     val subsPath: String?,
-    val subsPort: Int?
+    val subsPort: Int?,
+    val cookie: String?
 )

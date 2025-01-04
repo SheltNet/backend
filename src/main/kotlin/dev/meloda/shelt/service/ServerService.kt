@@ -23,8 +23,8 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
     override suspend fun getById(id: UUID): ServerEntity? = dbQuery {
         Servers.selectAll()
             .where { Servers.id eq id }
-            .map(::mapResultRow)
             .singleOrNull()
+            ?.let(::mapResultRow)
     }
 
     override suspend fun insert(entity: ServerEntity): UUID = dbQuery {
@@ -34,8 +34,10 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             it[url] = entity.url
             it[name] = entity.name
             it[port] = entity.port
+            it[path] = entity.path
             it[subsPath] = entity.subsPath
             it[subsPort] = entity.subsPort
+            it[cookie] = entity.cookie
         }[Servers.id].value
     }
 
@@ -46,8 +48,10 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             this[Servers.url] = entity.url
             this[Servers.name] = entity.name
             this[Servers.port] = entity.port
+            this[Servers.path] = entity.path
             this[Servers.subsPath] = entity.subsPath
             this[Servers.subsPort] = entity.subsPort
+            this[Servers.cookie] = entity.cookie
         }.map { row -> row[Servers.id].value }
     }
 
@@ -57,8 +61,10 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             it[url] = entity.url
             it[name] = entity.name
             it[port] = entity.port
+            it[path] = entity.path
             it[subsPath] = entity.subsPath
             it[subsPort] = entity.subsPort
+            it[cookie] = entity.cookie
         } > 0
     }
 
@@ -76,7 +82,9 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
         url = row[Servers.url],
         name = row[Servers.name],
         port = row[Servers.port],
+        path = row[Servers.path],
         subsPath = row[Servers.subsPath],
-        subsPort = row[Servers.subsPort]
+        subsPort = row[Servers.subsPort],
+        cookie = row[Servers.cookie]
     )
 }

@@ -8,9 +8,17 @@ import io.ktor.client.request.*
 
 class GetInboundByIdRequest(private val client: HttpClient) {
 
-    suspend operator fun invoke(baseUrl: String, inboundId: Int): Result<XUIResponse<XUIInbound>> {
+    suspend operator fun invoke(
+        baseUrl: String,
+        inboundId: Int,
+        cookie: String?
+    ): Result<XUIResponse<XUIInbound>> {
         return kotlin.runCatching {
-            client.get(urlString = "$baseUrl/xui/API/inbounds/get/$inboundId").body()
+            client.get(urlString = "$baseUrl/panel/api/inbounds/get/$inboundId") {
+                headers {
+                    append("Cookie", cookie.orEmpty())
+                }
+            }.body()
         }
     }
 }

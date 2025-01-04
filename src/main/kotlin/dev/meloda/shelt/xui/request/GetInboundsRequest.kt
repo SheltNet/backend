@@ -9,9 +9,15 @@ import io.ktor.http.*
 
 class GetInboundsRequest(private val client: HttpClient) {
 
-    suspend operator fun invoke(baseUrl: String): Result<XUIResponse<List<XUIInbound>>> {
+    suspend operator fun invoke(
+        baseUrl: String,
+        cookie: String?
+    ): Result<XUIResponse<List<XUIInbound>>> {
         return kotlin.runCatching {
-            client.get(urlString = "$baseUrl/xui/API/inbounds") {
+            client.get(urlString = "$baseUrl/panel/api/inbounds/list") {
+                headers {
+                    append("Cookie", cookie.orEmpty())
+                }
                 contentType(ContentType.Application.Json)
             }.body()
         }

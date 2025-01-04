@@ -1,0 +1,77 @@
+package dev.meloda.shelt.xui.request
+
+import com.google.gson.Gson
+import dev.meloda.shelt.xui.model.XUIClient
+import dev.meloda.shelt.xui.model.XUIResponse
+import io.ktor.client.*
+import io.ktor.client.call.*
+import io.ktor.client.request.*
+import io.ktor.http.*
+import java.util.*
+
+class AddClientToInboundRequest(
+    private val client: HttpClient,
+    private val getInboundsRequest: GetInboundsRequest
+) {
+
+    suspend operator fun invoke(
+        baseUrl: String,
+        userToken: String,
+        inboundId: Int?,
+        cookie: String?
+    ): Result<UUID> {
+        return kotlin.runCatching {
+            val id = inboundId ?: getInboundsRequest.invoke(
+                baseUrl = baseUrl,
+                cookie = cookie
+            ).getOrThrow().obj.orEmpty().firstOrNull { it.protocol == "vless" }?.id!!
+
+            val clientId = UUID.randomUUID()
+
+            val response = client.post(urlString = "$baseUrl/panel/api/inbounds/addClient") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Body(
+                        id = id,
+                        settings = Gson().toJson(
+                            Settings(
+                                clients = listOf(
+                                    XUIClient(
+                                        email = userToken,
+                                        enable = true,
+                                        expiryTime = 0,
+                                        flow = "",
+                                        id = clientId.toString(),
+                                        reset = 0,
+                                        subId = "testsub",
+                                        tgId = "",
+                                        totalGB = 0
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+                headers {
+                    append("Cookie", cookie.orEmpty())
+                }
+            }
+
+            val body = response.body<XUIResponse<Any>>()
+
+            if (!body.success) throw IllegalStateException("wtf dude")
+
+            clientId
+        }
+    }
+}
+
+private data class Body(
+    val id: Int,
+    val settings: String
+)
+
+private data class Settings(
+    val clients: List<XUIClient>
+)
+

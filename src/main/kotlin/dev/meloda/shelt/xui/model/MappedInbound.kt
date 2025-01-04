@@ -12,7 +12,7 @@ data class MappedInbound(
     val remark: String,
     val settings: XUIInboundSettings,
     val sniffing: String,
-    val streamSettings: XUIInboundStreamSettings,
+    val streamSettings: XUIInboundStreamSettings?,
     val tag: String,
     val total: Int,
     val up: Int

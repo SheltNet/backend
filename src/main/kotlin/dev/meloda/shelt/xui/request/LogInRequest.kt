@@ -12,15 +12,19 @@ class LogInRequest(private val client: HttpClient) {
         baseUrl: String,
         userName: String,
         password: String
-    ): Result<XUIResponse<Nothing>> {
+    ): Result<Pair<XUIResponse<Nothing>, String>> {
         return kotlin.runCatching {
-            client.submitForm(
+            val response = client.submitForm(
                 url = "$baseUrl/login",
                 formParameters = parameters {
                     append("username", userName)
                     append("password", password)
                 }
-            ).body()
+            )
+
+            val cookieHeader = response.headers["Set-Cookie"]!!
+            val body: XUIResponse<Nothing> = response.body()
+            body to cookieHeader
         }
     }
 }

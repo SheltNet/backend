@@ -12,7 +12,7 @@ data class XUIInbound(
     val remark: String,
     val settings: String,
     val sniffing: String,
-    val streamSettings: String,
+    val streamSettings: String?,
     val tag: String,
     val total: Int,
     val up: Int

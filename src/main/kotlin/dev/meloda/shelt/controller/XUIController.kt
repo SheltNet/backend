@@ -1,18 +1,23 @@
 package dev.meloda.shelt.controller
 
+import com.google.gson.Gson
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.model.ServerEntity
 import dev.meloda.shelt.model.ServerLocation
 import dev.meloda.shelt.service.ServerService
 import dev.meloda.shelt.service.SubscriptionService
 import dev.meloda.shelt.service.UserService
-import dev.meloda.shelt.xui.request.GetInboundByIdRequest
-import dev.meloda.shelt.xui.request.GetInboundsRequest
-import dev.meloda.shelt.xui.request.LogInRequest
+import dev.meloda.shelt.xui.model.MappedInbound
+import dev.meloda.shelt.xui.model.XUIInboundSettings
+import dev.meloda.shelt.xui.model.XUIInboundStreamSettings
+import dev.meloda.shelt.xui.request.*
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
+import io.ktor.server.auth.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.Dispatchers
@@ -22,95 +27,183 @@ import kotlinx.coroutines.coroutineScope
 import java.util.*
 
 class XUIController(
-    private val logInRequest: LogInRequest,
-    private val getInboundsRequest: GetInboundsRequest,
-    private val getInboundByIdRequest: GetInboundByIdRequest,
     private val client: HttpClient,
     private val serverService: ServerService,
     private val subscriptionService: SubscriptionService,
-    private val userService: UserService
+    private val userService: UserService,
+    private val logInRequest: LogInRequest,
+    private val getInboundsRequest: GetInboundsRequest,
+    private val getInboundByIdRequest: GetInboundByIdRequest,
+    private val addClientToInboundRequest: AddClientToInboundRequest,
+    private val deleteClientFromInboundRequest: DeleteClientFromInboundRequest,
 ) : Controller() {
 
     override fun Route.routes() {
-//        get("/login") {
-//            val params = call.request.queryParameters
-//            val baseUrl = params["baseUrl"]!!
-//            val userName = params["userName"]!!
-//            val password = params["password"]!!
-//
-//            val response = logInRequest.invoke(
-//                baseUrl = baseUrl,
-//                userName = userName,
-//                password = password
-//            )
-//
-//            val isSuccess = response.isSuccess && response.getOrThrow().success
-//            if (isSuccess) {
-//                call.respondText { "Success: true" }
-//            } else {
-//                call.respondText { "Success: false\nMessage: ${response.getOrThrow().msg}" }
-//            }
-//        }
+        authenticate {
+            post("/login") {
+                val body = call.receive<Login>()
 
-//        get("/inbounds") {
-//            val params = call.request.queryParameters
-//            val baseUrl = params["baseUrl"]!!
-//
-//            val response = getInboundsRequest.invoke(baseUrl = baseUrl)
-//                .getOrThrow().obj!!.map {
-//                    MappedInbound(
-//                        clientStats = it.clientStats,
-//                        down = it.down,
-//                        enable = it.enable,
-//                        expiryTime = it.expiryTime,
-//                        id = it.id,
-//                        listen = it.listen,
-//                        port = it.port,
-//                        protocol = it.protocol,
-//                        remark = it.remark,
-//                        settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
-//                        sniffing = it.sniffing,
-//                        streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
-//                        tag = it.tag,
-//                        total = it.total,
-//                        up = it.up
-//                    )
-//                }
-//
-//            call.respond(response)
-//        }
+                val servers = body.serverIds.map { serverId ->
+                    serverService.getById(serverId)!!
+                }
 
-//        get("/inbound/{id}") {
-//            val inboundId = call.parameters["id"]?.toIntOrNull()!!
-//            val baseUrl = call.request.queryParameters["baseUrl"]!!
-//
-//            val response = getInboundByIdRequest.invoke(
-//                baseUrl = baseUrl,
-//                inboundId = inboundId
-//            ).getOrThrow()
-//
-//            val mappedResponse = response.obj?.let {
-//                MappedInbound(
-//                    clientStats = emptyList(),
-//                    down = it.down,
-//                    enable = it.enable,
-//                    expiryTime = it.expiryTime,
-//                    id = it.id,
-//                    listen = it.listen,
-//                    port = it.port,
-//                    protocol = it.protocol,
-//                    remark = it.remark,
-//                    settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
-//                    sniffing = it.sniffing,
-//                    streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
-//                    tag = it.tag,
-//                    total = it.total,
-//                    up = it.up
-//                )
-//            } ?: response
-//
-//            call.respond(mappedResponse)
-//        }
+                val jobs = servers.mapIndexed { index, server ->
+                    val userName = body.userNames[index]
+                    val password = body.passwords[index]
+                    val baseUrl = "${server.url}:${server.port}/${server.path}"
+
+                    call.async {
+                        server to logInRequest.invoke(
+                            baseUrl = baseUrl,
+                            userName = userName,
+                            password = password
+                        ).getOrThrow()
+                    }
+                }
+
+                val results = jobs.awaitAll()
+                results.forEach { (server, pair) ->
+                    serverService.update(
+                        server.id,
+                        server.copy(cookie = pair.second)
+                    )
+                }
+
+                if (results.asSequence()
+                        .map { it.second.first }
+                        .map { it.success }
+                        .none { !it }
+                ) {
+                    call.respondText { "Success: true" }
+                } else {
+                    call.respondText { "Success: false. Why? I don't know" }
+                }
+            }
+
+            route("inbounds") {
+                get {
+                    val params = call.request.queryParameters
+                    val serverId = params["serverId"]?.let(UUID::fromString)!!
+                    val server = serverService.getById(serverId)!!
+                    val baseUrl = "${server.url}:${server.port}/${server.path}"
+
+                    val response = getInboundsRequest.invoke(
+                        baseUrl = baseUrl,
+                        cookie = server.cookie
+                    )
+                        .getOrThrow().obj!!.map {
+                            MappedInbound(
+                                clientStats = it.clientStats,
+                                down = it.down,
+                                enable = it.enable,
+                                expiryTime = it.expiryTime,
+                                id = it.id,
+                                listen = it.listen,
+                                port = it.port,
+                                protocol = it.protocol,
+                                remark = it.remark,
+                                settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                                sniffing = it.sniffing,
+                                streamSettings = it.streamSettings?.let {
+                                    Gson().fromJson(
+                                        it,
+                                        XUIInboundStreamSettings::class.java
+                                    )
+                                },
+                                tag = it.tag,
+                                total = it.total,
+                                up = it.up
+                            )
+                        }
+
+                    respondSuccess { response }
+                }
+
+                get("{id}") {
+                    val params = call.request.queryParameters
+                    val inboundId = call.parameters["id"]?.toIntOrNull()!!
+                    val serverId = params["serverId"]?.let(UUID::fromString)!!
+                    val server = serverService.getById(serverId)!!
+                    val baseUrl = "${server.url}:${server.port}/${server.path}"
+
+                    val response = getInboundByIdRequest.invoke(
+                        baseUrl = baseUrl,
+                        inboundId = inboundId,
+                        cookie = server.cookie
+                    ).getOrThrow()
+
+                    val mappedResponse = response.obj?.let {
+                        MappedInbound(
+                            clientStats = emptyList(),
+                            down = it.down,
+                            enable = it.enable,
+                            expiryTime = it.expiryTime,
+                            id = it.id,
+                            listen = it.listen,
+                            port = it.port,
+                            protocol = it.protocol,
+                            remark = it.remark,
+                            settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                            sniffing = it.sniffing,
+                            streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+                            tag = it.tag,
+                            total = it.total,
+                            up = it.up
+                        )
+                    } ?: response
+
+                    respondSuccess { mappedResponse }
+                }
+
+                post {
+                    val body = call.receive<CreateClient>()
+                    val servers = body.serverIds.map { serverService.getById(it)!! }
+
+                    val jobs = servers.map { server ->
+                        val baseUrl = "${server.url}:${server.port}/${server.path}"
+
+                        call.async {
+                            addClientToInboundRequest.invoke(
+                                baseUrl = baseUrl,
+                                userToken = body.userToken,
+                                inboundId = body.inboundId,
+                                cookie = server.cookie
+                            ).getOrThrow()
+                        }
+                    }
+
+                    val responses = jobs.awaitAll()
+                    respondSuccess { responses }
+                }
+
+                post("delclient/{token}") {
+                    val userToken = call.parameters["token"]!!
+                    val body = call.receive<DeleteClient>()
+
+                    val servers = if (body.full == true) {
+                        serverService.getAll()
+                    } else {
+                        body.serverIds!!.map { serverService.getById(it)!! }
+                    }
+
+                    val jobs = servers.map { server ->
+                        val baseUrl = "${server.url}:${server.port}/${server.path}"
+
+                        call.async {
+                            deleteClientFromInboundRequest.invoke(
+                                baseUrl = baseUrl,
+                                userToken = userToken,
+                                inboundId = body.inboundId,
+                                cookie = server.cookie
+                            ).getOrThrow()
+                        }
+                    }
+
+                    val responses = jobs.awaitAll()
+                    respondSuccess { responses.none { !it } }
+                }
+            }
+        }
 
         get("/sub/{token}") {
             coroutineScope {
@@ -200,3 +293,21 @@ class XUIController(
         }
     }
 }
+
+private data class Login(
+    val serverIds: List<UUID>,
+    val userNames: List<String>,
+    val passwords: List<String>
+)
+
+private data class CreateClient(
+    val serverIds: List<UUID>,
+    val userToken: String,
+    val inboundId: Int?
+)
+
+private data class DeleteClient(
+    val serverIds: List<UUID>?,
+    val full: Boolean?,
+    val inboundId: Int?
+)

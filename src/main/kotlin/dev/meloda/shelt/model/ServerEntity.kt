@@ -8,8 +8,10 @@ data class ServerEntity(
     val url: String,
     val name: String,
     val port: Int,
+    val path: String,
     val subsPath: String,
-    val subsPort: Int
+    val subsPort: Int,
+    val cookie: String?
 ) {
     fun asPresentation(): Server = Server(
         id = id,
@@ -17,7 +19,9 @@ data class ServerEntity(
         url = url,
         name = name,
         port = port,
+        path = path,
         subsPath = subsPath,
-        subsPort = subsPort
+        subsPort = subsPort,
+        cookie = cookie
     )
 }

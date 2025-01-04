@@ -7,6 +7,8 @@ object Servers : UUIDTable() {
     val url = text("url")
     val name = text("name")
     val port = integer("port")
+    val path = text("path")
     val subsPath = text("subsPath")
     val subsPort = integer("subs_port")
+    val cookie = text("cookie").nullable()
 }
