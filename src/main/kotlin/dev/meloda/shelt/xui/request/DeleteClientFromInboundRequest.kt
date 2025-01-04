@@ -22,52 +22,54 @@ class DeleteClientFromInboundRequest(
         inboundId: Int?,
         cookie: String?
     ): Result<Boolean> {
-        val id = inboundId ?: getInboundsRequest.invoke(
-            baseUrl = baseUrl,
-            cookie = cookie
-        ).getOrThrow().obj.orEmpty().firstOrNull { it.protocol == "vless" }?.id!!
+        return kotlin.runCatching {
+            val id = inboundId ?: getInboundsRequest.invoke(
+                baseUrl = baseUrl,
+                cookie = cookie
+            ).getOrThrow().obj.orEmpty().firstOrNull { it.protocol == "vless" }?.id!!
 
-        val inbound = getInboundByIdRequest.invoke(
-            baseUrl = baseUrl,
-            inboundId = id,
-            cookie = cookie
-        ).getOrThrow().obj!!
+            val inbound = getInboundByIdRequest.invoke(
+                baseUrl = baseUrl,
+                inboundId = id,
+                cookie = cookie
+            ).getOrThrow().obj!!
 
-        val mappedInbound = inbound.let {
-            MappedInbound(
-                clientStats = emptyList(),
-                down = it.down,
-                enable = it.enable,
-                expiryTime = it.expiryTime,
-                id = it.id,
-                listen = it.listen,
-                port = it.port,
-                protocol = it.protocol,
-                remark = it.remark,
-                settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
-                sniffing = it.sniffing,
-                streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
-                tag = it.tag,
-                total = it.total,
-                up = it.up
-            )
-        }
-
-        val clientId = mappedInbound.settings.clients.first { it.email == userToken }.id
-
-        val url = "$baseUrl/panel/api/inbounds/$id/delClient/$clientId"
-
-        val response = client.post(urlString = url) {
-            contentType(ContentType.Application.Json)
-            headers {
-                append("Cookie", cookie.orEmpty())
+            val mappedInbound = inbound.let {
+                MappedInbound(
+                    clientStats = emptyList(),
+                    down = it.down,
+                    enable = it.enable,
+                    expiryTime = it.expiryTime,
+                    id = it.id,
+                    listen = it.listen,
+                    port = it.port,
+                    protocol = it.protocol,
+                    remark = it.remark,
+                    settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                    sniffing = it.sniffing,
+                    streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+                    tag = it.tag,
+                    total = it.total,
+                    up = it.up
+                )
             }
+
+            val clientId = mappedInbound.settings.clients.first { it.email == userToken }.id
+
+            val url = "$baseUrl/panel/api/inbounds/$id/delClient/$clientId"
+
+            val response = client.post(urlString = url) {
+                contentType(ContentType.Application.Json)
+                headers {
+                    append("Cookie", cookie.orEmpty())
+                }
+            }
+
+            val body = response.body<XUIResponse<Any>>()
+
+            if (!body.success) throw IllegalStateException("wtf dude")
+
+            true
         }
-
-        val body = response.body<XUIResponse<Any>>()
-
-        if (!body.success) throw IllegalStateException("wtf dude")
-
-        return Result.success(true)
     }
 }

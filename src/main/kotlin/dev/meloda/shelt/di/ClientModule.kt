@@ -48,4 +48,5 @@ val networkClientModule = module {
     singleOf(::GetInboundByIdRequest)
     singleOf(::AddClientToInboundRequest)
     singleOf(::DeleteClientFromInboundRequest)
+    singleOf(::GetOnlineClientsRequest)
 }

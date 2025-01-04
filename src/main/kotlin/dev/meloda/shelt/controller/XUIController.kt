@@ -36,6 +36,7 @@ class XUIController(
     private val getInboundByIdRequest: GetInboundByIdRequest,
     private val addClientToInboundRequest: AddClientToInboundRequest,
     private val deleteClientFromInboundRequest: DeleteClientFromInboundRequest,
+    private val getOnlineClientsRequest: GetOnlineClientsRequest
 ) : Controller() {
 
     override fun Route.routes() {
@@ -202,6 +203,18 @@ class XUIController(
                     val responses = jobs.awaitAll()
                     respondSuccess { responses.none { !it } }
                 }
+
+                post("online") {
+                    val body = call.receive<Online>()
+                    val server = serverService.getById(body.serverId)!!
+                    val baseUrl = "${server.url}:${server.port}/${server.path}"
+                    val response = getOnlineClientsRequest.invoke(
+                        baseUrl = baseUrl,
+                        cookie = server.cookie
+                    ).getOrThrow()
+
+                    respondSuccess { response.obj.orEmpty() }
+                }
             }
         }
 
@@ -310,4 +323,8 @@ private data class DeleteClient(
     val serverIds: List<UUID>?,
     val full: Boolean?,
     val inboundId: Int?
+)
+
+private data class Online(
+    val serverId: UUID
 )
