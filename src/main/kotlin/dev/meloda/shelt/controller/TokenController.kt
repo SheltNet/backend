@@ -4,13 +4,17 @@ import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.TokenEntity
 import dev.meloda.shelt.service.TokenService
+import dev.meloda.shelt.service.UserService
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import java.util.*
 
-class TokenController(private val service: TokenService) : Controller() {
+class TokenController(
+    private val service: TokenService,
+    private val userService: UserService
+) : Controller() {
 
     override fun Route.routes() {
         authenticate {
@@ -57,10 +61,17 @@ class TokenController(private val service: TokenService) : Controller() {
                         respondSuccess { new }
                     }
                 }
-                get("{token}/exists") {
-                    val token = call.parameters["token"]!!
-                    val exists = service.exists(token)
-                    respondSuccess { exists }
+                route("{token}") {
+                    get("exists") {
+                        val token = call.parameters["token"]!!
+                        val exists = service.exists(token)
+                        respondSuccess { exists }
+                    }
+                    get("tamed") {
+                        val token = call.parameters["token"]!!
+                        val userWithToken = userService.getByToken(token)
+                        respondSuccess { userWithToken != null }
+                    }
                 }
             }
         }
