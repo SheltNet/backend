@@ -21,7 +21,7 @@ class UserController(private val service: UserService) : Controller() {
                 }
                 get("tgid/{tgid}") {
                     val telegramId = call.parameters["tgid"]?.toLongOrNull()!!
-                    val user = service.getByTelegramId(telegramId)!!
+                    val user = service.getByTelegramId(telegramId)
                     respondSuccess { user }
                 }
                 post {
