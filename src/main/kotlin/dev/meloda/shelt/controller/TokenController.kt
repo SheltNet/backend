@@ -70,7 +70,13 @@ class TokenController(
                     get("tamed") {
                         val token = call.parameters["token"]!!
                         val userWithToken = userService.getByToken(token)
-                        respondSuccess { userWithToken != null }
+
+                        respondSuccess {
+                            TamedInfo(
+                                isTamed = userWithToken != null,
+                                telegramUserId = userWithToken?.telegramId
+                            )
+                        }
                     }
                 }
             }
@@ -85,4 +91,9 @@ private data class CreateToken(
 
 private data class UpdateToken(
     val token: String?
+)
+
+private data class TamedInfo(
+    val isTamed: Boolean,
+    val telegramUserId: Long?
 )
