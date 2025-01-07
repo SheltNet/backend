@@ -20,7 +20,7 @@ class AddClientToInboundRequest(
         userToken: String,
         inboundId: Int?,
         cookie: String?
-    ): Result<UUID> {
+    ): Result<Pair<UUID, String>> {
         return kotlin.runCatching {
             val id = inboundId ?: getInboundsRequest.invoke(
                 baseUrl = baseUrl,
@@ -28,6 +28,7 @@ class AddClientToInboundRequest(
             ).getOrThrow().obj.orEmpty().firstOrNull { it.protocol == "vless" }?.id!!
 
             val clientId = UUID.randomUUID()
+            val clientSub = Utils.generateRandomString(16)
 
             val response = client.post(urlString = "$baseUrl/panel/api/inbounds/addClient") {
                 contentType(ContentType.Application.Json)
@@ -44,7 +45,7 @@ class AddClientToInboundRequest(
                                         flow = "",
                                         id = clientId.toString(),
                                         reset = 0,
-                                        subId = Utils.generateRandomString(16),
+                                        subId = clientSub,
                                         tgId = "",
                                         totalGB = 0
                                     )
@@ -62,7 +63,7 @@ class AddClientToInboundRequest(
 
             if (!body.success) throw IllegalStateException("wtf dude")
 
-            clientId
+            clientId to clientSub
         }
     }
 }
