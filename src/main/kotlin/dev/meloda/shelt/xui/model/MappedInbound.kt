@@ -2,7 +2,7 @@ package dev.meloda.shelt.xui.model
 
 data class MappedInbound(
     val clientStats: List<XUIClientStat>,
-    val down: Int,
+    val down: Long,
     val enable: Boolean,
     val expiryTime: Int,
     val id: Int,
@@ -14,6 +14,6 @@ data class MappedInbound(
     val sniffing: String,
     val streamSettings: XUIInboundStreamSettings?,
     val tag: String,
-    val total: Int,
-    val up: Int
+    val total: Long,
+    val up: Long
 )

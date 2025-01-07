@@ -1,7 +1,7 @@
 package dev.meloda.shelt.xui.model
 
 data class XUIClientStat(
-    val down: Int,
+    val down: Long,
     val email: String,
     val enable: Boolean,
     val expiryTime: Long,
@@ -9,5 +9,5 @@ data class XUIClientStat(
     val inboundId: Int,
     val reset: Int,
     val total: Long,
-    val up: Int
+    val up: Long
 )
