@@ -1,6 +1,7 @@
 package dev.meloda.shelt.xui.request
 
 import com.google.gson.Gson
+import dev.meloda.shelt.utils.Utils
 import dev.meloda.shelt.xui.model.XUIClient
 import dev.meloda.shelt.xui.model.XUIResponse
 import io.ktor.client.*
@@ -43,7 +44,7 @@ class AddClientToInboundRequest(
                                         flow = "",
                                         id = clientId.toString(),
                                         reset = 0,
-                                        subId = "testsub",
+                                        subId = Utils.generateRandomString(16),
                                         tgId = "",
                                         totalGB = 0
                                     )
