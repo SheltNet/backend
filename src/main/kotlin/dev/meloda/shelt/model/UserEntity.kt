@@ -5,5 +5,6 @@ import java.util.*
 data class UserEntity(
     val id: UUID,
     val telegramId: Long,
-    val token: String
+    val token: String,
+    val state: Int
 )

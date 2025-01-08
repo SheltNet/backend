@@ -3,6 +3,7 @@ package dev.meloda.shelt.controller
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.UserEntity
+import dev.meloda.shelt.model.UserState
 import dev.meloda.shelt.service.UserService
 import io.ktor.http.*
 import io.ktor.server.auth.*
@@ -25,24 +26,26 @@ class UserController(private val service: UserService) : Controller() {
                     respondSuccess { user }
                 }
                 post {
-                    val user = call.receive<CreateUser>()
+                    val body = call.receive<CreateUser>()
                     val id = service.insert(
                         UserEntity(
-                            id = user.id ?: UUID.randomUUID(),
-                            telegramId = user.telegramUserId,
-                            token = user.token
+                            id = body.id ?: UUID.randomUUID(),
+                            telegramId = body.telegramUserId,
+                            token = body.token,
+                            state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
                         )
                     )
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
-                    val users = call.receive<List<CreateUser>>()
+                    val bodyList = call.receive<List<CreateUser>>()
                     val ids = service.insertAll(
-                        users.map { body ->
+                        bodyList.map { body ->
                             UserEntity(
                                 id = body.id ?: UUID.randomUUID(),
                                 telegramId = body.telegramUserId,
-                                token = body.token
+                                token = body.token,
+                                state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
                             )
                         }
                     )
@@ -58,8 +61,10 @@ class UserController(private val service: UserService) : Controller() {
                     val id = call.parameters["id"]!!.let(UUID::fromString)
                     val current = service.getById(id)!!
                     val body = call.receive<UpdateUser>()
+
                     val new = current.copy(
-                        token = body.token ?: current.token
+                        token = body.token ?: current.token,
+                        state = body.state ?: current.state
                     )
 
                     if (service.update(id, new)) {
@@ -74,9 +79,11 @@ class UserController(private val service: UserService) : Controller() {
 private data class CreateUser(
     val id: UUID?,
     val telegramUserId: Long,
-    val token: String
+    val token: String,
+    val state: Int?
 )
 
 private data class UpdateUser(
-    val token: String?
+    val token: String?,
+    val state: Int?
 )

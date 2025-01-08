@@ -46,6 +46,7 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[id] = entity.id
             it[telegramId] = entity.telegramId
             it[token] = entity.token
+            it[state] = entity.state
         }.value
     }
 
@@ -54,6 +55,7 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             this[Users.id] = entity.id
             this[Users.telegramId] = entity.telegramId
             this[Users.token] = entity.token
+            this[Users.state] = entity.state
         }.map { row -> row[Users.id].value }
     }
 
@@ -61,6 +63,7 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         Users.update({ Users.id eq id }) {
             it[telegramId] = entity.telegramId
             it[token] = entity.token
+            it[state] = entity.state
         } > 0
     }
 
@@ -75,7 +78,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
     override fun mapResultRow(row: ResultRow): UserEntity = UserEntity(
         id = row[Users.id].value,
         telegramId = row[Users.telegramId],
-        token = row[Users.token]
+        token = row[Users.token],
+        state = row[Users.state]
     )
 }
 
