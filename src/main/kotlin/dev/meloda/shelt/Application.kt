@@ -9,6 +9,9 @@ import io.ktor.server.netty.*
 import org.jetbrains.exposed.sql.Database
 import kotlin.properties.Delegates
 
+var applicationDb: Database by Delegates.notNull()
+var isReady: Boolean = false
+
 fun main() {
     val server = embeddedServer(
         Netty,
@@ -18,8 +21,6 @@ fun main() {
     )
     server.start(wait = true)
 }
-
-var applicationDb: Database by Delegates.notNull()
 
 fun Application.module() {
     initEnvironment()
@@ -33,4 +34,6 @@ fun Application.module() {
     configureContentNegotiation()
     configureAuthentication()
     configureRouting()
+
+    isReady = true
 }
