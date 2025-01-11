@@ -1,9 +1,12 @@
 package dev.meloda.shelt.model
 
+import dev.meloda.shelt.common.UUIDSerializer
+import kotlinx.serialization.Serializable
 import java.util.*
 
+@Serializable
 data class ServerEntity(
-    val id: UUID,
+    @Serializable(with = UUIDSerializer::class) val id: UUID,
     val locationIndex: Int,
     val url: String,
     val name: String,

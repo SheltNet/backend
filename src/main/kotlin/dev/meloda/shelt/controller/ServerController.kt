@@ -1,6 +1,7 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.ServerEntity
 import dev.meloda.shelt.service.ServerService
@@ -8,6 +9,7 @@ import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
 import java.util.*
 
 class ServerController(private val service: ServerService) : Controller() {
@@ -87,8 +89,9 @@ class ServerController(private val service: ServerService) : Controller() {
     }
 }
 
+@Serializable
 private data class CreateServer(
-    val id: UUID?,
+    @Serializable(with = UUIDSerializer::class) val id: UUID?,
     val locationIndex: Int,
     val url: String,
     val name: String,
@@ -99,6 +102,7 @@ private data class CreateServer(
     val cookie: String?
 )
 
+@Serializable
 private data class UpdateServer(
     val locationIndex: Int?,
     val url: String?,

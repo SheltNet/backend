@@ -44,7 +44,7 @@ dependencies {
     implementation(libs.ktor.server.call.logging)
     implementation(libs.ktor.server.auth)
     implementation(libs.ktor.server.netty)
-    implementation(libs.ktor.serialization.gson)
+    implementation(libs.ktor.serialization.kotlinx.json)
 
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)
@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
 
     implementation(libs.org.mindrot.jbcrypt)
+    implementation(libs.org.jetbrains.kotlinx.serialization.json)
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.kotlin.test.junit)

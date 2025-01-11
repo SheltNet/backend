@@ -1,6 +1,5 @@
 package dev.meloda.shelt.xui.request
 
-import com.google.gson.Gson
 import dev.meloda.shelt.utils.Utils
 import dev.meloda.shelt.xui.model.XUIClient
 import dev.meloda.shelt.xui.model.XUIResponse
@@ -8,6 +7,8 @@ import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.util.*
 
 class AddClientToInboundRequest(
@@ -35,7 +36,7 @@ class AddClientToInboundRequest(
                 setBody(
                     Body(
                         id = id,
-                        settings = Gson().toJson(
+                        settings = Json.encodeToString(
                             Settings(
                                 clients = listOf(
                                     XUIClient(
@@ -51,7 +52,7 @@ class AddClientToInboundRequest(
                                     )
                                 )
                             )
-                        )
+                        ),
                     )
                 )
                 headers {
@@ -68,11 +69,13 @@ class AddClientToInboundRequest(
     }
 }
 
+@Serializable
 private data class Body(
     val id: Int,
     val settings: String
 )
 
+@Serializable
 private data class Settings(
     val clients: List<XUIClient>
 )

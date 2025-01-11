@@ -1,6 +1,7 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.UserEntity
 import dev.meloda.shelt.model.UserState
@@ -9,6 +10,7 @@ import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
 import java.util.*
 
 class UserController(private val service: UserService) : Controller() {
@@ -76,13 +78,15 @@ class UserController(private val service: UserService) : Controller() {
     }
 }
 
+@Serializable
 private data class CreateUser(
-    val id: UUID?,
+    @Serializable(with = UUIDSerializer::class) val id: UUID?,
     val telegramUserId: Long,
     val token: String,
     val state: Int?
 )
 
+@Serializable
 private data class UpdateUser(
     val token: String?,
     val state: Int?

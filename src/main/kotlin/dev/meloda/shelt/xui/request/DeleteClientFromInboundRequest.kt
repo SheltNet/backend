@@ -1,6 +1,5 @@
 package dev.meloda.shelt.xui.request
 
-import com.google.gson.Gson
 import dev.meloda.shelt.xui.model.MappedInbound
 import dev.meloda.shelt.xui.model.XUIInboundSettings
 import dev.meloda.shelt.xui.model.XUIInboundStreamSettings
@@ -9,8 +8,10 @@ import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import kotlinx.serialization.json.Json
 
 class DeleteClientFromInboundRequest(
+    private val json: Json,
     private val client: HttpClient,
     private val getInboundsRequest: GetInboundsRequest,
     private val getInboundByIdRequest: GetInboundByIdRequest
@@ -45,9 +46,11 @@ class DeleteClientFromInboundRequest(
                     port = it.port,
                     protocol = it.protocol,
                     remark = it.remark,
-                    settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                    settings = json.decodeFromString<XUIInboundSettings>(it.settings),
                     sniffing = it.sniffing,
-                    streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+                    streamSettings = it.streamSettings?.let {
+                        json.decodeFromString<XUIInboundStreamSettings>(it)
+                    },
                     tag = it.tag,
                     total = it.total,
                     up = it.up

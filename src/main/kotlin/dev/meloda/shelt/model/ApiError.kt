@@ -1,11 +1,13 @@
 package dev.meloda.shelt.model
 
-import dev.meloda.shelt.annotation.Exclude
+import kotlinx.serialization.Serializable
 
-open class ApiError(
-    val code: Int,
-    @Exclude open val message: String
-)
+@Suppress("unused")
+@Serializable
+open class ApiError(val code: Int)
 
-data class InternalServerError(override val message: String) : ApiError(code = 500, message = message)
-data class TooManyRequestsError(override val message: String) : ApiError(code = 429, message = message)
+@Serializable
+data class InternalServerError(val message: String) : ApiError(code = 500)
+
+@Serializable
+data class TooManyRequestsError(val message: String) : ApiError(code = 429)

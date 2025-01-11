@@ -1,5 +1,8 @@
 package dev.meloda.shelt.xui.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class XUIClient(
     val email: String,
     val enable: Boolean,

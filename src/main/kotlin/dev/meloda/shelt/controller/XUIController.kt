@@ -1,7 +1,7 @@
 package dev.meloda.shelt.controller
 
-import com.google.gson.Gson
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.model.ServerEntity
@@ -24,9 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.util.*
 
 class XUIController(
+    private val json: Json,
     private val client: HttpClient,
     private val serverService: ServerService,
     private val subscriptionService: SubscriptionService,
@@ -103,13 +106,10 @@ class XUIController(
                                 port = it.port,
                                 protocol = it.protocol,
                                 remark = it.remark,
-                                settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                                settings = json.decodeFromString<XUIInboundSettings>(it.settings),
                                 sniffing = it.sniffing,
                                 streamSettings = it.streamSettings?.let {
-                                    Gson().fromJson(
-                                        it,
-                                        XUIInboundStreamSettings::class.java
-                                    )
+                                    json.decodeFromString<XUIInboundStreamSettings>(it)
                                 },
                                 tag = it.tag,
                                 total = it.total,
@@ -144,9 +144,11 @@ class XUIController(
                             port = it.port,
                             protocol = it.protocol,
                             remark = it.remark,
-                            settings = Gson().fromJson(it.settings, XUIInboundSettings::class.java),
+                            settings = json.decodeFromString<XUIInboundSettings>(it.settings),
                             sniffing = it.sniffing,
-                            streamSettings = Gson().fromJson(it.streamSettings, XUIInboundStreamSettings::class.java),
+                            streamSettings = it.streamSettings?.let {
+                                json.decodeFromString<XUIInboundStreamSettings>(it)
+                            },
                             tag = it.tag,
                             total = it.total,
                             up = it.up
@@ -307,24 +309,28 @@ class XUIController(
     }
 }
 
+@Serializable
 private data class Login(
-    val serverIds: List<UUID>,
+    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>,
     val userNames: List<String>,
     val passwords: List<String>
 )
 
+@Serializable
 private data class CreateClient(
-    val serverIds: List<UUID>,
+    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>,
     val userToken: String,
     val inboundId: Int?
 )
 
+@Serializable
 private data class DeleteClient(
-    val serverIds: List<UUID>?,
+    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>?,
     val full: Boolean?,
     val inboundId: Int?
 )
 
+@Serializable
 private data class Online(
-    val serverId: UUID
+    @Serializable(with = UUIDSerializer::class) val serverId: UUID
 )

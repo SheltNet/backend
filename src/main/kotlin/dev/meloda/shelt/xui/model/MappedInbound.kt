@@ -1,5 +1,8 @@
 package dev.meloda.shelt.xui.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class MappedInbound(
     val clientStats: List<XUIClientStat>,
     val down: Long,

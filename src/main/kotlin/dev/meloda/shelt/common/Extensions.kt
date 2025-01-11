@@ -7,8 +7,9 @@ import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
-suspend fun <T> RoutingContext.respondSuccess(
-    status: HttpStatusCode = HttpStatusCode.OK, response: () -> T
+suspend inline fun <reified T> RoutingContext.respondSuccess(
+    status: HttpStatusCode = HttpStatusCode.OK,
+    noinline response: () -> T
 ) = respondSuccess(
     call = call,
     status = status,
@@ -23,7 +24,7 @@ suspend fun RoutingContext.respondError(
     error = error
 )
 
-suspend fun <T> respondSuccess(
+suspend inline fun <reified T> respondSuccess(
     call: ApplicationCall,
     status: HttpStatusCode = HttpStatusCode.OK,
     response: () -> T
@@ -47,7 +48,7 @@ suspend fun respondError(
     )
 }
 
-private suspend inline fun <reified T : Any> respond(
+suspend inline fun <reified T : Any> respond(
     call: ApplicationCall,
     status: HttpStatusCode = HttpStatusCode.OK,
     message: T

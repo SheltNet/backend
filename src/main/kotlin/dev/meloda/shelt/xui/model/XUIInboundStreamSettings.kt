@@ -1,12 +1,16 @@
 package dev.meloda.shelt.xui.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class XUIInboundStreamSettings(
-    val externalProxy: List<Any?>,
+//    val externalProxy: List<Any?>,
     val network: String,
     val realitySettings: RealitySettings,
     val security: String,
     val tcpSettings: TcpSettings
 ) {
+    @Serializable
     data class RealitySettings(
         val dest: String,
         val maxClient: String,
@@ -19,6 +23,7 @@ data class XUIInboundStreamSettings(
         val show: Boolean,
         val xver: Int
     ) {
+        @Serializable
         data class Settings(
             val fingerprint: String,
             val publicKey: String,
@@ -27,10 +32,12 @@ data class XUIInboundStreamSettings(
         )
     }
 
+    @Serializable
     data class TcpSettings(
         val acceptProxyProtocol: Boolean,
         val header: Header
     ) {
+        @Serializable
         data class Header(
             val type: String
         )

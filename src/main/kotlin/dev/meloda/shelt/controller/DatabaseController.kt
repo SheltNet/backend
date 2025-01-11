@@ -15,6 +15,7 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.async
+import kotlinx.serialization.Serializable
 
 class DatabaseController(
     private val serverService: ServerService,
@@ -65,6 +66,7 @@ class DatabaseController(
     }
 }
 
+@Serializable
 private data class ExportModel(
     val servers: List<ServerEntity>,
     val tokens: List<TokenEntity>,
@@ -72,6 +74,7 @@ private data class ExportModel(
     val subscriptions: List<SubscriptionEntity>,
 )
 
+@Serializable
 private data class ImportModel(
     val servers: List<ServerEntity>?,
     val tokens: List<TokenEntity>?,

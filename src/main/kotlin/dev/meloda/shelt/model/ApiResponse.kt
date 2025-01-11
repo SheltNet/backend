@@ -1,5 +1,8 @@
 package dev.meloda.shelt.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class ApiResponse<T>(
     val response: T?,
     val error: ApiError?,

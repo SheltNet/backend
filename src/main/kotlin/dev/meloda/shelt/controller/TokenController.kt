@@ -1,6 +1,7 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.TokenEntity
 import dev.meloda.shelt.service.TokenService
@@ -9,6 +10,7 @@ import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
 import java.util.*
 
 class TokenController(
@@ -84,15 +86,18 @@ class TokenController(
     }
 }
 
+@Serializable
 private data class CreateToken(
-    val id: UUID?,
+    @Serializable(with = UUIDSerializer::class) val id: UUID?,
     val token: String
 )
 
+@Serializable
 private data class UpdateToken(
     val token: String?
 )
 
+@Serializable
 private data class TamedInfo(
     val isTamed: Boolean,
     val telegramUserId: Long?

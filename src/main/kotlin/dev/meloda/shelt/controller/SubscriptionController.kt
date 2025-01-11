@@ -1,6 +1,7 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
+import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.SubscriptionEntity
 import dev.meloda.shelt.service.SubscriptionService
@@ -9,6 +10,7 @@ import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
+import kotlinx.serialization.Serializable
 import java.util.*
 
 class SubscriptionController(
@@ -78,12 +80,14 @@ class SubscriptionController(
     }
 }
 
+@Serializable
 private data class CreateSubscription(
-    val id: UUID?,
+    @Serializable(with = UUIDSerializer::class) val id: UUID?,
     val userToken: String,
     val subscription: String
 )
 
+@Serializable
 private data class UpdateSubscription(
     val userToken: String?,
     val subscription: String?
