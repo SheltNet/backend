@@ -166,12 +166,14 @@ class XUIController(
                         val baseUrl = "${server.url}:${server.port}/${server.path}"
 
                         call.async {
-                            addClientToInboundRequest.invoke(
+                            val (clientId, clientSub) = addClientToInboundRequest.invoke(
                                 baseUrl = baseUrl,
                                 userToken = body.userToken,
                                 inboundId = body.inboundId,
                                 cookie = server.cookie
                             ).getOrThrow()
+
+                            clientId.toString() to clientSub
                         }
                     }
 
