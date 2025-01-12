@@ -13,13 +13,18 @@ var applicationDb: Database by Delegates.notNull()
 var isReady: Boolean = false
 
 fun main() {
-    val server = embeddedServer(
-        Netty,
-        port = Environment.PORT,
-        host = Environment.HOST,
+    embeddedServer(
+        factory = Netty,
+        configure = {
+            connectors.add(
+                EngineConnectorBuilder().apply {
+                    host = Environment.HOST
+                    port = Environment.PORT
+                }
+            )
+        },
         module = Application::module
-    )
-    server.start(wait = true)
+    ).start(wait = true)
 }
 
 fun Application.module() {

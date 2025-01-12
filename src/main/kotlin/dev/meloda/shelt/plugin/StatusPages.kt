@@ -1,27 +1,83 @@
 package dev.meloda.shelt.plugin
 
-import dev.meloda.shelt.model.InternalServerError
-import dev.meloda.shelt.model.TooManyRequestsError
+import dev.meloda.shelt.common.respondError
+import dev.meloda.shelt.model.ApiError
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.plugins.*
+import io.ktor.server.plugins.requestvalidation.*
 import io.ktor.server.plugins.statuspages.*
-import io.ktor.server.response.*
+import io.ktor.util.*
+import io.ktor.utils.io.*
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.MissingFieldException
 
+@OptIn(ExperimentalSerializationApi::class)
 fun Application.configureStatusPages() {
     install(StatusPages) {
         status(HttpStatusCode.TooManyRequests) { call, status ->
             val retryAfter = call.response.headers["Retry-After"]
-            call.respond(
+            call.respondError(
                 status = status,
-                message = TooManyRequestsError(message = "Too many requests. Wait for $retryAfter seconds.")
+                error = ApiError(
+                    code = status.value,
+                    message = "Too many requests. Wait for $retryAfter seconds."
+                )
+            )
+        }
+
+        exception<RequestValidationException> { call, cause ->
+            cause.printStackTrace()
+
+            val status = HttpStatusCode.BadRequest
+            call.respondError(
+                status = status,
+                error = ApiError(
+                    code = status.value,
+                    message = "Failed validation: ${cause.reasons.joinToString()}"
+                )
+            )
+        }
+
+        exception<BadRequestException> { call, cause ->
+            cause.printStackTrace()
+
+            val status = HttpStatusCode.BadRequest
+
+            @OptIn(InternalAPI::class)
+            when (val rootCause = cause.rootCause) {
+                null -> Unit
+
+                is MissingFieldException -> {
+                    call.respondError(
+                        status = status,
+                        error = ApiError(
+                            code = status.value,
+                            message = "Missing fields: ${rootCause.missingFields.joinToString()}"
+                        )
+                    )
+                }
+
+                else -> throw rootCause
+            }
+
+            call.respondError(
+                status = status,
+                error = ApiError(
+                    code = status.value,
+                    message = "Bad request: ${cause.message}"
+                )
             )
         }
 
         exception<Throwable> { call, cause ->
             cause.printStackTrace()
-            call.respond(
+            call.respondError(
                 status = HttpStatusCode.InternalServerError,
-                message = InternalServerError(message = "Internal Server Error")
+                error = ApiError(
+                    code = HttpStatusCode.InternalServerError.value,
+                    message = "Internal Server Error"
+                )
             )
         }
     }

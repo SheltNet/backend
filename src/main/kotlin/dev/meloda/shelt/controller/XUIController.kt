@@ -1,10 +1,10 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
-import dev.meloda.shelt.common.UUIDSerializer
 import dev.meloda.shelt.common.respondSuccess
+import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.config.Environment
-import dev.meloda.shelt.model.ServerEntity
+import dev.meloda.shelt.model.entity.ServerEntity
 import dev.meloda.shelt.model.ServerLocation
 import dev.meloda.shelt.service.ServerService
 import dev.meloda.shelt.service.SubscriptionService
@@ -48,7 +48,7 @@ class XUIController(
                 val body = call.receive<Login>()
 
                 val servers = body.serverIds.map { serverId ->
-                    serverService.getById(serverId)!!
+                    serverService.getById(serverId.toUUID())!!
                 }
 
                 val jobs = servers.mapIndexed { index, server ->
@@ -160,7 +160,7 @@ class XUIController(
 
                 post {
                     val body = call.receive<CreateClient>()
-                    val servers = body.serverIds.map { serverService.getById(it)!! }
+                    val servers = body.serverIds.map { serverService.getById(it.toUUID())!! }
 
                     val jobs = servers.map { server ->
                         val baseUrl = "${server.url}:${server.port}/${server.path}"
@@ -186,7 +186,7 @@ class XUIController(
                     val servers = if (body.full == true) {
                         serverService.getAll()
                     } else {
-                        body.serverIds!!.map { serverService.getById(it)!! }
+                        body.serverIds!!.map { serverService.getById(it.toUUID())!! }
                     }
 
                     val jobs = servers.map { server ->
@@ -208,7 +208,7 @@ class XUIController(
 
                 post("online") {
                     val body = call.receive<Online>()
-                    val server = serverService.getById(body.serverId)!!
+                    val server = serverService.getById(body.serverId.toUUID())!!
                     val baseUrl = "${server.url}:${server.port}/${server.path}"
                     val response = getOnlineClientsRequest.invoke(
                         baseUrl = baseUrl,
@@ -260,7 +260,7 @@ class XUIController(
                         .map { (server, value) -> server to value.replaceAfter("#", server.name) }
                         .map { (server, value) ->
                             "$value ${
-                                when (server.location) {
+                                when (server.locationIndex.let { ServerLocation.entries[it] }) {
                                     ServerLocation.UNKNOWN -> ""
                                     ServerLocation.GERMANY -> "%F0%9F%87%A9%F0%9F%87%AA"
                                     ServerLocation.FINLAND -> "%F0%9F%87%AB%F0%9F%87%AE"
@@ -311,26 +311,26 @@ class XUIController(
 
 @Serializable
 private data class Login(
-    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>,
+    val serverIds: List<String>,
     val userNames: List<String>,
     val passwords: List<String>
 )
 
 @Serializable
 private data class CreateClient(
-    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>,
+    val serverIds: List<String>,
     val userToken: String,
     val inboundId: Int?
 )
 
 @Serializable
 private data class DeleteClient(
-    val serverIds: List<@Serializable(with = UUIDSerializer::class) UUID>?,
+    val serverIds: List<String>?,
     val full: Boolean?,
     val inboundId: Int?
 )
 
 @Serializable
 private data class Online(
-    @Serializable(with = UUIDSerializer::class) val serverId: UUID
+    val serverId: String
 )

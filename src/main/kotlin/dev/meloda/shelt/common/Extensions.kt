@@ -6,6 +6,7 @@ import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import java.util.UUID
 
 suspend inline fun <reified T> RoutingContext.respondSuccess(
     status: HttpStatusCode = HttpStatusCode.OK,
@@ -18,11 +19,12 @@ suspend inline fun <reified T> RoutingContext.respondSuccess(
 
 suspend fun RoutingContext.respondError(
     status: HttpStatusCode = HttpStatusCode.OK, error: () -> ApiError
-) = respondError(
-    call = call,
-    status = status,
-    error = error
-)
+) {
+    call.respondError(
+        status = status,
+        error = error
+    )
+}
 
 suspend inline fun <reified T> respondSuccess(
     call: ApplicationCall,
@@ -36,15 +38,25 @@ suspend inline fun <reified T> respondSuccess(
     )
 }
 
-suspend fun respondError(
-    call: ApplicationCall,
+suspend fun ApplicationCall.respondError(
     status: HttpStatusCode = HttpStatusCode.OK,
     error: () -> ApiError
 ) {
     respond(
-        call = call,
+        call = this,
         status = status,
         message = ApiResponse.error(error.invoke())
+    )
+}
+
+suspend fun ApplicationCall.respondError(
+    status: HttpStatusCode = HttpStatusCode.OK,
+    error: ApiError
+) {
+    respond(
+        call = this,
+        status = status,
+        message = ApiResponse.error(error)
     )
 }
 
@@ -69,3 +81,11 @@ fun getEnvOrNull(name: String): String? = runCatching {
 )
 
 fun getEnvOrElse(name: String, defaultValue: () -> String): String = getEnvOrNull(name) ?: defaultValue()
+
+fun <T> MutableList<T>.addIf(element: T, condition: () -> Boolean) {
+    if (condition.invoke()) add(element)
+}
+
+fun String.toUUID(): UUID = UUID.fromString(this)
+
+fun String.toUUIDOrNull(): UUID? = kotlin.runCatching { this.toUUID() }.getOrNull()

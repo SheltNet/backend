@@ -2,7 +2,7 @@ package dev.meloda.shelt.service
 
 import dev.meloda.shelt.base.DatabaseService
 import dev.meloda.shelt.database.Tokens
-import dev.meloda.shelt.model.TokenEntity
+import dev.meloda.shelt.model.entity.TokenEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction

@@ -1,10 +1,13 @@
 package dev.meloda.shelt.model
 
-import java.util.*
+import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.model.entity.ServerEntity
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Server(
-    val id: UUID,
-    val location: ServerLocation,
+    val id: String,
+    val locationIndex: Int,
     val url: String,
     val name: String,
     val port: Int,
@@ -14,8 +17,8 @@ data class Server(
     val cookie: String?
 ) {
     fun asEntity(): ServerEntity = ServerEntity(
-        id = id,
-        locationIndex = location.ordinal,
+        id = id.toUUID(),
+        locationIndex = locationIndex,
         url = url,
         name = name,
         port = port,

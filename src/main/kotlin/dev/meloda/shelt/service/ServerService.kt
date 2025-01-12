@@ -2,7 +2,7 @@ package dev.meloda.shelt.service
 
 import dev.meloda.shelt.base.DatabaseService
 import dev.meloda.shelt.database.Servers
-import dev.meloda.shelt.model.ServerEntity
+import dev.meloda.shelt.model.entity.ServerEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction
@@ -65,11 +65,11 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             it[subsPath] = entity.subsPath
             it[subsPort] = entity.subsPort
             it[cookie] = entity.cookie
-        } > 0
+        } == 1
     }
 
     override suspend fun delete(id: UUID): Boolean = dbQuery {
-        Servers.deleteWhere { Servers.id eq id } > 0
+        Servers.deleteWhere { Servers.id eq id } == 1
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

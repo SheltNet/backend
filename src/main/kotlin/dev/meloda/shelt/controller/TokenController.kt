@@ -1,11 +1,14 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
-import dev.meloda.shelt.common.UUIDSerializer
+import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
-import dev.meloda.shelt.model.TokenEntity
+import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.model.entity.TokenEntity
+import dev.meloda.shelt.model.validation.TokenValidationModel
 import dev.meloda.shelt.service.TokenService
 import dev.meloda.shelt.service.UserService
+import dev.meloda.shelt.validator.TokenValidator
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
@@ -15,12 +18,46 @@ import java.util.*
 
 class TokenController(
     private val service: TokenService,
-    private val userService: UserService
+    private val userService: UserService,
+    private val validator: TokenValidator
 ) : Controller() {
+
+    override var validation: RouteValidation? = {
+        validate<CreateToken> { body ->
+            validator.validate(
+                TokenValidationModel(
+                    id = body.id,
+                    token = body.token
+                )
+            )
+        }
+
+        validate<List<CreateToken>> { bodies ->
+            validator.validateAll(
+                bodies.map { body ->
+                    TokenValidationModel(
+                        id = body.id,
+                        token = body.token
+                    )
+                }
+            )
+        }
+
+        validate<UpdateToken> { body ->
+            validator.validate(
+                TokenValidationModel(
+                    id = null,
+                    token = body.token
+                )
+            )
+        }
+    }
 
     override fun Route.routes() {
         authenticate {
             route("/tokens") {
+                installValidation()
+
                 get {
                     val tokens = service.getAll()
                     respondSuccess { tokens }
@@ -29,7 +66,7 @@ class TokenController(
                     val body = call.receive<CreateToken>()
                     val id = service.insert(
                         TokenEntity(
-                            id = body.id ?: UUID.randomUUID(),
+                            id = body.id?.toUUID() ?: UUID.randomUUID(),
                             token = body.token
                         )
                     )
@@ -38,7 +75,7 @@ class TokenController(
                 post("batch") {
                     val entities = call.receive<List<CreateToken>>().map { body ->
                         TokenEntity(
-                            id = body.id ?: UUID.randomUUID(),
+                            id = body.id?.toUUID() ?: UUID.randomUUID(),
                             token = body.token
                         )
                     }
@@ -46,13 +83,13 @@ class TokenController(
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
                 delete("{id}") {
-                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    val id = call.parameters["id"]!!.toUUID()
                     if (service.delete(id = id)) {
                         respondSuccess { 1 }
                     }
                 }
                 patch("{id}") {
-                    val id = call.parameters["id"]!!.let(UUID::fromString)
+                    val id = call.parameters["id"]!!.toUUID()
                     val current = service.getById(id)!!
                     val body = call.receive<UpdateToken>()
                     val new = TokenEntity(
@@ -88,13 +125,13 @@ class TokenController(
 
 @Serializable
 private data class CreateToken(
-    @Serializable(with = UUIDSerializer::class) val id: UUID?,
+    val id: String? = null,
     val token: String
 )
 
 @Serializable
 private data class UpdateToken(
-    val token: String?
+    val token: String? = null
 )
 
 @Serializable

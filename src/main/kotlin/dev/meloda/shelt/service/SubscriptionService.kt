@@ -2,7 +2,7 @@ package dev.meloda.shelt.service
 
 import dev.meloda.shelt.base.DatabaseService
 import dev.meloda.shelt.database.Subscriptions
-import dev.meloda.shelt.model.SubscriptionEntity
+import dev.meloda.shelt.model.entity.SubscriptionEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.transaction

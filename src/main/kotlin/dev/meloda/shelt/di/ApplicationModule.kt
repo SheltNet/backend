@@ -4,6 +4,7 @@ import org.koin.dsl.module
 
 val applicationModule = module {
     includes(
+        validatorModule,
         networkModule,
         networkClientModule,
         controllerModule,
