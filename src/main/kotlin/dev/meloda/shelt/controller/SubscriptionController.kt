@@ -62,7 +62,7 @@ class SubscriptionController(
                 installValidation()
 
                 get {
-                    val subscriptions = service.getAll()
+                    val subscriptions = service.getAll().map(SubscriptionEntity::asPresentation)
                     respondSuccess { subscriptions }
                 }
                 post {
@@ -75,7 +75,7 @@ class SubscriptionController(
                             userId = user.id,
                             subscription = body.subscription
                         )
-                    )
+                    ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
@@ -89,14 +89,14 @@ class SubscriptionController(
 
                         )
                     }
-                    val ids = service.insertAll(entities)
+                    val ids = service.insertAll(entities).map(UUID::toString)
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    if (service.delete(id)) {
-                        respondSuccess { 1 }
-                    }
+
+                    val isSuccess = service.delete(id)
+                    respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
@@ -111,9 +111,8 @@ class SubscriptionController(
                         subscription = body.subscription ?: current.subscription
                     )
 
-                    if (service.update(id, new)) {
-                        respondSuccess { new }
-                    }
+                    val isSuccess = service.update(id, new)
+                    respondSuccess { isSuccess }
                 }
             }
         }

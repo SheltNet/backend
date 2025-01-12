@@ -2,6 +2,7 @@ package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.base.RouteValidation
+import dev.meloda.shelt.common.asLong
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.model.entity.UserEntity
@@ -61,12 +62,12 @@ class UserController(
                 installValidation()
 
                 get {
-                    val users = service.getAll()
+                    val users = service.getAll().map(UserEntity::asPresentation)
                     respondSuccess { users }
                 }
                 get("tgid/{tgid}") {
-                    val telegramId = call.parameters["tgid"]?.toLongOrNull()!!
-                    val user = service.getByTelegramId(telegramId)
+                    val telegramId = call.parameters["tgid"]!!.asLong()
+                    val user = service.getByTelegramId(telegramId)?.asPresentation()
                     respondSuccess { user }
                 }
                 post {
@@ -78,7 +79,7 @@ class UserController(
                             token = body.token,
                             state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
                         )
-                    )
+                    ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
@@ -92,14 +93,14 @@ class UserController(
                                 state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
                             )
                         }
-                    )
+                    ).map(UUID::toString)
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    if (service.delete(id)) {
-                        respondSuccess { 1 }
-                    }
+
+                    val isSuccess = service.delete(id)
+                    respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
@@ -111,9 +112,8 @@ class UserController(
                         state = body.state ?: current.state
                     )
 
-                    if (service.update(id, new)) {
-                        respondSuccess { new }
-                    }
+                    val isSuccess = service.update(id, new)
+                    respondSuccess { isSuccess }
                 }
             }
         }

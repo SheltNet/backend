@@ -53,11 +53,11 @@ class SubscriptionService(database: Database) : DatabaseService<SubscriptionEnti
         Subscriptions.update({ Subscriptions.id eq id }) {
             it[userId] = entity.userId
             it[subscription] = entity.subscription
-        } > 0
+        } == 1
     }
 
     override suspend fun delete(id: UUID): Boolean = dbQuery {
-        Subscriptions.deleteWhere { Subscriptions.id eq id } > 0
+        Subscriptions.deleteWhere { Subscriptions.id eq id } == 1
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

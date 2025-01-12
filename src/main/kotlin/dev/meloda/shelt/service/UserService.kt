@@ -64,11 +64,11 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[telegramId] = entity.telegramId
             it[token] = entity.token
             it[state] = entity.state
-        } > 0
+        } == 1
     }
 
     override suspend fun delete(id: UUID): Boolean = dbQuery {
-        Users.deleteWhere { Users.id eq id } > 0
+        Users.deleteWhere { Users.id eq id } == 1
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

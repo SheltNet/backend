@@ -59,7 +59,7 @@ class TokenController(
                 installValidation()
 
                 get {
-                    val tokens = service.getAll()
+                    val tokens = service.getAll().map(TokenEntity::asPresentation)
                     respondSuccess { tokens }
                 }
                 post {
@@ -69,7 +69,7 @@ class TokenController(
                             id = body.id?.toUUID() ?: UUID.randomUUID(),
                             token = body.token
                         )
-                    )
+                    ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
@@ -79,14 +79,14 @@ class TokenController(
                             token = body.token
                         )
                     }
-                    val ids = service.insertAll(entities)
+                    val ids = service.insertAll(entities).map(UUID::toString)
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    if (service.delete(id = id)) {
-                        respondSuccess { 1 }
-                    }
+
+                    val isSuccess = service.delete(id)
+                    respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
@@ -96,9 +96,9 @@ class TokenController(
                         id = id,
                         token = body.token ?: current.token
                     )
-                    if (service.update(id = id, entity = new)) {
-                        respondSuccess { new }
-                    }
+
+                    val isSuccess = service.update(id, new)
+                    respondSuccess { isSuccess }
                 }
                 route("{token}") {
                     get("exists") {

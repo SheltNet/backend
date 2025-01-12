@@ -1,6 +1,7 @@
 package dev.meloda.shelt.plugin
 
 import dev.meloda.shelt.common.respondError
+import dev.meloda.shelt.exception.InvalidIdException
 import dev.meloda.shelt.model.ApiError
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -22,6 +23,20 @@ fun Application.configureStatusPages() {
                 error = ApiError(
                     code = status.value,
                     message = "Too many requests. Wait for $retryAfter seconds."
+                )
+            )
+        }
+
+        exception<InvalidIdException> { call, cause ->
+            cause.printStackTrace()
+
+            val status = HttpStatusCode.BadRequest
+
+            call.respondError(
+                status = status,
+                error = ApiError(
+                    code = status.value,
+                    message = cause.message.orEmpty()
                 )
             )
         }

@@ -1,5 +1,6 @@
 package dev.meloda.shelt.common
 
+import dev.meloda.shelt.exception.InvalidIdException
 import dev.meloda.shelt.model.ApiError
 import dev.meloda.shelt.model.ApiResponse
 import io.ktor.http.*
@@ -86,6 +87,10 @@ fun <T> MutableList<T>.addIf(element: T, condition: () -> Boolean) {
     if (condition.invoke()) add(element)
 }
 
-fun String.toUUID(): UUID = UUID.fromString(this)
+fun String.toUUID(): UUID = kotlin.runCatching {
+    UUID.fromString(this)
+}.getOrNull() ?: throw InvalidIdException("id is not proper UUID ($this)")
 
-fun String.toUUIDOrNull(): UUID? = kotlin.runCatching { this.toUUID() }.getOrNull()
+fun String.asLong(): Long = kotlin.runCatching {
+    toLong()
+}.getOrNull() ?: throw InvalidIdException("id is not proper Long ($this)")

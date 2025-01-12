@@ -78,7 +78,7 @@ class ServerController(
                 installValidation()
 
                 get {
-                    val servers = service.getAll()
+                    val servers = service.getAll().map(ServerEntity::asPresentation)
                     respondSuccess { servers }
                 }
                 post {
@@ -96,7 +96,7 @@ class ServerController(
                             subsPort = body.subsPort,
                             cookie = body.cookie
                         )
-                    )
+                    ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
                 }
                 post("batch") {
@@ -116,14 +116,14 @@ class ServerController(
                                 cookie = body.cookie
                             )
                         }
-                    )
+                    ).map(UUID::toString)
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    if (service.delete(id)) {
-                        respondSuccess { 1 }
-                    }
+
+                    val isSuccess = service.delete(id)
+                    respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
@@ -140,9 +140,8 @@ class ServerController(
                         cookie = body.cookie?.takeIf { it.isNotEmpty() } ?: current.cookie
                     )
 
-                    if (service.update(id, new)) {
-                        respondSuccess { new }
-                    }
+                    val isSuccess = service.update(id, new)
+                    respondSuccess { isSuccess }
                 }
             }
         }

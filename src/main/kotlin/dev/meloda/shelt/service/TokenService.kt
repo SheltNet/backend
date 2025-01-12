@@ -50,15 +50,15 @@ class TokenService(database: Database) : DatabaseService<TokenEntity, UUID>() {
     override suspend fun update(id: UUID, entity: TokenEntity): Boolean = dbQuery {
         Tokens.update({ Tokens.id eq id }) {
             it[token] = entity.token
-        } > 0
+        } == 1
     }
 
     override suspend fun delete(id: UUID): Boolean = dbQuery {
-        Tokens.deleteWhere { Tokens.id eq id } > 0
+        Tokens.deleteWhere { Tokens.id eq id } == 1
     }
 
     suspend fun delete(token: String): Boolean = dbQuery {
-        Tokens.deleteWhere { Tokens.token eq token } > 0
+        Tokens.deleteWhere { Tokens.token eq token } == 1
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

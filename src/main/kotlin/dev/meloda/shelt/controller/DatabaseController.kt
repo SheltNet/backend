@@ -103,7 +103,7 @@ class DatabaseController(
                     body.users?.let { users -> userService.insertAll(users.map(User::asEntity)) }
                     body.subscriptions?.let { subscriptions -> subscriptionService.insertAll(subscriptions.map(Subscription::asEntity)) }
 
-                    respondSuccess { 1 }
+                    respondSuccess { true }
                 }
                 delete {
                     subscriptionService.deleteAll()
@@ -111,7 +111,7 @@ class DatabaseController(
                     tokenService.deleteAll()
                     serverService.deleteAll()
 
-                    respondSuccess { 1 }
+                    respondSuccess { true }
                 }
             }
         }
