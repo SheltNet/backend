@@ -320,14 +320,14 @@ private data class Login(
 private data class CreateClient(
     val serverIds: List<String>,
     val userToken: String,
-    val inboundId: Int?
+    val inboundId: Int? = null
 )
 
 @Serializable
 private data class DeleteClient(
-    val serverIds: List<String>?,
-    val full: Boolean?,
-    val inboundId: Int?
+    val serverIds: List<String>? = null,
+    val full: Boolean? = null,
+    val inboundId: Int? = null
 )
 
 @Serializable
