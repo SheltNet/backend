@@ -60,7 +60,7 @@ class AddClientToInboundRequest(
                 }
             }
 
-            val body = response.body<XUIResponse<Any>>()
+            val body = response.body<XUIResponse<String>>()
 
             if (!body.success) throw IllegalStateException("wtf dude")
 

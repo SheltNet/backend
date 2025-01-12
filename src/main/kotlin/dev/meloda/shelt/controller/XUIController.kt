@@ -4,8 +4,8 @@ import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.config.Environment
-import dev.meloda.shelt.model.entity.ServerEntity
 import dev.meloda.shelt.model.ServerLocation
+import dev.meloda.shelt.model.entity.ServerEntity
 import dev.meloda.shelt.service.ServerService
 import dev.meloda.shelt.service.SubscriptionService
 import dev.meloda.shelt.service.UserService
@@ -173,7 +173,10 @@ class XUIController(
                                 cookie = server.cookie
                             ).getOrThrow()
 
-                            clientId.toString() to clientSub
+                            CreateClientResponse(
+                                clientId = clientId.toString(),
+                                clientSub = clientSub
+                            )
                         }
                     }
 
@@ -323,6 +326,12 @@ private data class CreateClient(
     val serverIds: List<String>,
     val userToken: String,
     val inboundId: Int? = null
+)
+
+@Serializable
+private data class CreateClientResponse(
+    val clientId: String,
+    val clientSub: String
 )
 
 @Serializable
