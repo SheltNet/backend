@@ -7,7 +7,7 @@ ktor = "3.0.3"
 logback = "1.5.16"
 postgres = "42.7.4"
 ksp = "2.1.0-1.0.29"
-sqlite-jdbc = "3.45.3.0"
+sqlite-jdbc = "3.47.2.0"
 bcrypt = "0.4"
 kotlinx-serialization = "1.8.0"
 
