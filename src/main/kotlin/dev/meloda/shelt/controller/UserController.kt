@@ -5,6 +5,7 @@ import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.asLong
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.exception.ItemNotFoundException
 import dev.meloda.shelt.model.entity.UserEntity
 import dev.meloda.shelt.model.UserState
 import dev.meloda.shelt.model.validation.UserValidationModel
@@ -98,13 +99,15 @@ class UserController(
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
+                    service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
 
                     val isSuccess = service.delete(id)
                     respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    val current = service.getById(id)!!
+                    val current = service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
+
                     val body = call.receive<UpdateUser>()
 
                     val new = current.copy(

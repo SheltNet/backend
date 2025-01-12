@@ -4,6 +4,7 @@ import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.exception.ItemNotFoundException
 import dev.meloda.shelt.model.entity.TokenEntity
 import dev.meloda.shelt.model.validation.TokenValidationModel
 import dev.meloda.shelt.service.TokenService
@@ -84,13 +85,14 @@ class TokenController(
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
+                    service.getById(id) ?: throw ItemNotFoundException("token with id $id not found")
 
                     val isSuccess = service.delete(id)
                     respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    val current = service.getById(id)!!
+                    val current = service.getById(id) ?: throw ItemNotFoundException("token with id $id not found")
                     val body = call.receive<UpdateToken>()
                     val new = TokenEntity(
                         id = id,

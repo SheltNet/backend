@@ -2,6 +2,7 @@ package dev.meloda.shelt.plugin
 
 import dev.meloda.shelt.common.respondError
 import dev.meloda.shelt.exception.InvalidIdException
+import dev.meloda.shelt.exception.ItemNotFoundException
 import dev.meloda.shelt.model.ApiError
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -36,7 +37,7 @@ fun Application.configureStatusPages() {
                 status = status,
                 error = ApiError(
                     code = status.value,
-                    message = cause.message.orEmpty()
+                    message = cause.message
                 )
             )
         }
@@ -81,6 +82,19 @@ fun Application.configureStatusPages() {
                 error = ApiError(
                     code = status.value,
                     message = "Bad request: ${cause.message}"
+                )
+            )
+        }
+
+        exception<ItemNotFoundException> { call, cause ->
+            cause.printStackTrace()
+
+            val status = HttpStatusCode.NotFound
+            call.respondError(
+                status = status,
+                error = ApiError(
+                    code = status.value,
+                    message = cause.message
                 )
             )
         }

@@ -4,6 +4,7 @@ import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.exception.ItemNotFoundException
 import dev.meloda.shelt.model.entity.SubscriptionEntity
 import dev.meloda.shelt.model.validation.SubscriptionValidationModel
 import dev.meloda.shelt.service.SubscriptionService
@@ -94,14 +95,17 @@ class SubscriptionController(
                 }
                 delete("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
+                    service.getById(id) ?: throw ItemNotFoundException("Subscription with id $id not found")
 
                     val isSuccess = service.delete(id)
                     respondSuccess { isSuccess }
                 }
                 patch("{id}") {
                     val id = call.parameters["id"]!!.toUUID()
-                    val current = service.getById(id)!!
+                    val current =
+                        service.getById(id) ?: throw ItemNotFoundException("Subscription with id $id not found")
                     val body = call.receive<UpdateSubscription>()
+
                     val user = body.userToken?.let {
                         userService.getByToken(body.userToken)
                     } ?: userService.getById(current.userId)!!
