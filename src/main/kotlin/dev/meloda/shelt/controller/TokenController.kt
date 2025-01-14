@@ -5,6 +5,7 @@ import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.exception.ItemNotFoundException
+import dev.meloda.shelt.model.TokenType
 import dev.meloda.shelt.model.entity.TokenEntity
 import dev.meloda.shelt.model.validation.TokenValidationModel
 import dev.meloda.shelt.service.TokenService
@@ -68,7 +69,8 @@ class TokenController(
                     val id = service.insert(
                         TokenEntity(
                             id = body.id?.toUUID() ?: UUID.randomUUID(),
-                            token = body.token
+                            token = body.token,
+                            type = body.type?.let(TokenType::parse)?.value ?: TokenType.SIMPLE.value
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -77,7 +79,8 @@ class TokenController(
                     val entities = call.receive<List<CreateToken>>().map { body ->
                         TokenEntity(
                             id = body.id?.toUUID() ?: UUID.randomUUID(),
-                            token = body.token
+                            token = body.token,
+                            type = body.type?.let(TokenType::parse)?.value ?: TokenType.SIMPLE.value
                         )
                     }
                     val ids = service.insertAll(entities).map(UUID::toString)
@@ -96,7 +99,8 @@ class TokenController(
                     val body = call.receive<UpdateToken>()
                     val new = TokenEntity(
                         id = id,
-                        token = body.token ?: current.token
+                        token = body.token ?: current.token,
+                        type = body.type?.let(TokenType::parse)?.value ?: current.type
                     )
 
                     val isSuccess = service.update(id, new)
@@ -108,14 +112,18 @@ class TokenController(
                         val exists = service.exists(token)
                         respondSuccess { exists }
                     }
-                    get("tamed") {
+                    get("info") {
                         val token = call.parameters["token"]!!
+                        val currentToken = service.getByValue(token)
+                            ?: throw ItemNotFoundException("Token with value $token not found")
+
                         val userWithToken = userService.getByToken(token)
 
                         respondSuccess {
-                            TamedInfo(
-                                isTamed = userWithToken != null,
-                                telegramUserId = userWithToken?.telegramId
+                            TokenInfo(
+                                id = currentToken.id.toString(),
+                                telegramUserId = userWithToken?.telegramId,
+                                type = currentToken.type
                             )
                         }
                     }
@@ -128,16 +136,19 @@ class TokenController(
 @Serializable
 private data class CreateToken(
     val id: String? = null,
-    val token: String
+    val token: String,
+    val type: Int? = null
 )
 
 @Serializable
 private data class UpdateToken(
-    val token: String? = null
+    val token: String? = null,
+    val type: Int? = null
 )
 
 @Serializable
-private data class TamedInfo(
-    val isTamed: Boolean,
-    val telegramUserId: Long?
+private data class TokenInfo(
+    val id: String,
+    val telegramUserId: Long?,
+    val type: Int
 )

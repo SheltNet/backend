@@ -33,10 +33,18 @@ class TokenService(database: Database) : DatabaseService<TokenEntity, UUID>() {
             ?.let(::mapResultRow)
     }
 
+    suspend fun getByValue(value: String): TokenEntity? = dbQuery {
+        Tokens.selectAll()
+            .where { Tokens.token eq value }
+            .singleOrNull()
+            ?.let(::mapResultRow)
+    }
+
     override suspend fun insert(entity: TokenEntity): UUID = dbQuery {
         Tokens.insert {
             it[id] = entity.id
             it[token] = entity.token
+            it[type] = entity.type
         }[Tokens.id].value
     }
 
@@ -44,12 +52,14 @@ class TokenService(database: Database) : DatabaseService<TokenEntity, UUID>() {
         Tokens.batchInsert(entities) { entity ->
             this[Tokens.id] = entity.id
             this[Tokens.token] = entity.token
+            this[Tokens.type] = entity.type
         }.map { row -> row[Tokens.id].value }
     }
 
     override suspend fun update(id: UUID, entity: TokenEntity): Boolean = dbQuery {
         Tokens.update({ Tokens.id eq id }) {
             it[token] = entity.token
+            it[type] = entity.type
         } == 1
     }
 
@@ -67,6 +77,7 @@ class TokenService(database: Database) : DatabaseService<TokenEntity, UUID>() {
 
     override fun mapResultRow(row: ResultRow): TokenEntity = TokenEntity(
         id = row[Tokens.id].value,
-        token = row[Tokens.token]
+        token = row[Tokens.token],
+        type = row[Tokens.type]
     )
 }

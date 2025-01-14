@@ -10,7 +10,5 @@ enum class UserState(val value: Int) {
     companion object {
         fun parse(value: Int): UserState = entries.firstOrNull { it.value == value }
             ?: throw NoSuchElementException("UserState contains no element matching value: $value")
-
-        fun parseOrNull(value: Int): UserState? = entries.firstOrNull { it.value == value }
     }
 }

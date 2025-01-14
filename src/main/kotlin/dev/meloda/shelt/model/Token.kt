@@ -7,11 +7,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Token(
     val id: String,
-    val token: String
+    val token: String,
+    val type: Int
 ) {
 
     fun asEntity(): TokenEntity = TokenEntity(
         id = id.toUUID(),
-        token = token
+        token = token,
+        type = type
     )
 }

@@ -5,11 +5,13 @@ import java.util.*
 
 data class TokenEntity(
     val id: UUID,
-    val token: String
+    val token: String,
+    val type: Int
 ) {
 
     fun asPresentation(): Token = Token(
         id = id.toString(),
-        token = token
+        token = token,
+        type = type
     )
 }

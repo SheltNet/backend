@@ -6,8 +6,8 @@ import dev.meloda.shelt.common.asLong
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.exception.ItemNotFoundException
-import dev.meloda.shelt.model.entity.UserEntity
 import dev.meloda.shelt.model.UserState
+import dev.meloda.shelt.model.entity.UserEntity
 import dev.meloda.shelt.model.validation.UserValidationModel
 import dev.meloda.shelt.service.UserService
 import dev.meloda.shelt.validator.UserValidator
@@ -78,7 +78,7 @@ class UserController(
                             id = body.id?.toUUID() ?: UUID.randomUUID(),
                             telegramId = body.telegramUserId,
                             token = body.token,
-                            state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
+                            state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -91,7 +91,7 @@ class UserController(
                                 id = body.id?.toUUID() ?: UUID.randomUUID(),
                                 telegramId = body.telegramUserId,
                                 token = body.token,
-                                state = UserState.parseOrNull(body.state ?: 0)?.value ?: UserState.TOKEN.value
+                                state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value
                             )
                         }
                     ).map(UUID::toString)
