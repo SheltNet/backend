@@ -20,7 +20,7 @@ import java.util.*
 
 class UserController(
     private val service: UserService,
-    private val validator: UserValidator
+    private val validator: UserValidator,
 ) : Controller() {
 
     override var validation: RouteValidation? = {
@@ -97,27 +97,35 @@ class UserController(
                     ).map(UUID::toString)
                     respondSuccess(HttpStatusCode.Created) { ids }
                 }
-                delete("{id}") {
-                    val id = call.parameters["id"]!!.toUUID()
-                    service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
+                route("{id}") {
+                    get {
+                        val id = call.parameters["id"]!!.toUUID()
+                        val current = service.getById(id)
+                        respondSuccess { current }
+                    }
+                    delete {
+                        val id = call.parameters["id"]!!.toUUID()
+                        service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
 
-                    val isSuccess = service.delete(id)
-                    respondSuccess { isSuccess }
+                        val isSuccess = service.delete(id)
+                        respondSuccess { isSuccess }
+                    }
+                    patch {
+                        val id = call.parameters["id"]!!.toUUID()
+                        val current = service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
+
+                        val body = call.receive<UpdateUser>()
+
+                        val new = current.copy(
+                            token = body.token ?: current.token,
+                            state = body.state ?: current.state
+                        )
+
+                        val isSuccess = service.update(id, new)
+                        respondSuccess { isSuccess }
+                    }
                 }
-                patch("{id}") {
-                    val id = call.parameters["id"]!!.toUUID()
-                    val current = service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
 
-                    val body = call.receive<UpdateUser>()
-
-                    val new = current.copy(
-                        token = body.token ?: current.token,
-                        state = body.state ?: current.state
-                    )
-
-                    val isSuccess = service.update(id, new)
-                    respondSuccess { isSuccess }
-                }
             }
         }
     }
@@ -128,11 +136,11 @@ private data class CreateUser(
     val id: String? = null,
     val telegramUserId: Long,
     val token: String,
-    val state: Int? = null
+    val state: Int? = null,
 )
 
 @Serializable
 private data class UpdateUser(
     val token: String? = null,
-    val state: Int? = null
+    val state: Int? = null,
 )

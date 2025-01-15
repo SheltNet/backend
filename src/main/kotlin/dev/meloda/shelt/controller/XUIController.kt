@@ -10,6 +10,7 @@ import dev.meloda.shelt.service.ServerService
 import dev.meloda.shelt.service.SubscriptionService
 import dev.meloda.shelt.service.UserService
 import dev.meloda.shelt.xui.model.MappedInbound
+import dev.meloda.shelt.xui.model.XUIClientStat
 import dev.meloda.shelt.xui.model.XUIInboundSettings
 import dev.meloda.shelt.xui.model.XUIInboundStreamSettings
 import dev.meloda.shelt.xui.request.*
@@ -40,6 +41,7 @@ class XUIController(
     private val addClientToInboundRequest: AddClientToInboundRequest,
     private val deleteClientFromInboundRequest: DeleteClientFromInboundRequest,
     private val getOnlineClientsRequest: GetOnlineClientsRequest,
+    private val getClientTrafficByEmail: GetClientTrafficByEmail,
 ) : Controller() {
 
     override fun Route.routes() {
@@ -156,6 +158,46 @@ class XUIController(
                     } ?: response
 
                     respondSuccess { mappedResponse }
+                }
+                route("clients") {
+                    route("{token}") {
+                        get("info") {
+                            coroutineScope {
+                                val token = call.parameters["token"]!!
+                                userService.getByToken(token) ?: throw NullPointerException("Unknown token. F off")
+
+                                val jobs = serverService
+                                    .getAll()
+                                    .map(ServerEntity::asPresentation)
+                                    .map { server ->
+                                        async(Dispatchers.IO) {
+                                            kotlin.runCatching {
+                                                val baseUrl = "${server.url}:${server.port}/${server.path}"
+                                                val response = getClientTrafficByEmail.invoke(
+                                                    baseUrl = baseUrl,
+                                                    token = token,
+                                                    cookie = server.cookie
+                                                ).getOrThrow()
+
+                                                response.obj
+                                            }.getOrNull()
+                                        }
+                                    }
+
+                                val stats = jobs.awaitAll().filterNotNull()
+
+                                val upload = stats.sumOf(XUIClientStat::up)
+                                val download = stats.sumOf(XUIClientStat::down)
+
+                                respondSuccess {
+                                    ClientInfo(
+                                        totalDownloadedBytes = download,
+                                        totalUploadedBytes = upload
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 post {
@@ -377,4 +419,10 @@ private data class DeleteClient(
 @Serializable
 private data class Online(
     val serverId: String,
+)
+
+@Serializable
+private data class ClientInfo(
+    val totalDownloadedBytes: Long,
+    val totalUploadedBytes: Long,
 )
