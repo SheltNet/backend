@@ -39,7 +39,7 @@ class XUIController(
     private val getInboundByIdRequest: GetInboundByIdRequest,
     private val addClientToInboundRequest: AddClientToInboundRequest,
     private val deleteClientFromInboundRequest: DeleteClientFromInboundRequest,
-    private val getOnlineClientsRequest: GetOnlineClientsRequest
+    private val getOnlineClientsRequest: GetOnlineClientsRequest,
 ) : Controller() {
 
     override fun Route.routes() {
@@ -248,18 +248,45 @@ class XUIController(
                                 kotlin.runCatching {
                                     val url = "${server.url}:${server.subsPort}/${server.subsPath}/$subId"
 
-                                    server to client.get(urlString = url).bodyAsText().trim()
+                                    val response = client.get(urlString = url)
+
+                                    val profileInfoHeader = response.headers["Subscription-Userinfo"]
+                                    server to response.bodyAsText().trim()
+                                    Triple(server, response.bodyAsText().trim(), profileInfoHeader)
                                 }.getOrNull()
                             }
                         }
                     }
 
+                val profileInfos = mutableListOf<ProfileInfo>()
+
                 val subs = kotlin.runCatching {
                     val responses = jobs.flatten().awaitAll()
 
+                    kotlin.runCatching {
+                        responses.filterNotNull().forEach { (_, _, info) ->
+                            info?.let {
+                                val (upload, download, total, expire) = info
+                                    .split(";")
+                                    .map(String::trim)
+                                    .map { string -> string.split("=")[1] }
+                                    .mapNotNull { it.toLongOrNull() }
+
+                                profileInfos.add(
+                                    ProfileInfo(
+                                        upload = upload,
+                                        download = download,
+                                        total = total,
+                                        expire = expire
+                                    )
+                                )
+                            }
+                        }
+                    }
+
                     responses.asSequence()
                         .filterNotNull()
-                        .filterNot { (_, value) -> value.startsWith("404") || value.startsWith("Error") }
+                        .filterNot { (_, value, _) -> value.startsWith("404") || value.startsWith("Error") }
                         .map { (server, value) -> server to value.trim() }
                         .map { (server, value) -> server to Base64.getDecoder().decode(value).let(::String) }
                         .map { (server, value) -> server to value.replaceAfter("#", server.name) }
@@ -293,11 +320,10 @@ class XUIController(
                     headersMap += "profile-update-interval" to interval.toString()
                 }
 
-                // TODO: 26.12.2024, Danil Nikolaev: return real info
-                val upload = 0
-                val download = 0
-                val total = 0
-                val expire = 0
+                val upload = profileInfos.sumOf(ProfileInfo::upload)
+                val download = profileInfos.sumOf(ProfileInfo::download)
+                val total = profileInfos.singleOrNull()?.total ?: 0
+                val expire = profileInfos.singleOrNull()?.expire ?: 0
 
                 headersMap += "subscription-userinfo" to "upload=$upload;download=$download;total=$total;expire=$expire"
 
@@ -314,34 +340,41 @@ class XUIController(
     }
 }
 
+private data class ProfileInfo(
+    val upload: Long,
+    val download: Long,
+    val total: Long,
+    val expire: Long,
+)
+
 @Serializable
 private data class Login(
     val serverIds: List<String>,
     val userNames: List<String>,
-    val passwords: List<String>
+    val passwords: List<String>,
 )
 
 @Serializable
 private data class CreateClient(
     val serverIds: List<String>,
     val userToken: String,
-    val inboundId: Int? = null
+    val inboundId: Int? = null,
 )
 
 @Serializable
 private data class CreateClientResponse(
     val clientId: String,
-    val clientSub: String
+    val clientSub: String,
 )
 
 @Serializable
 private data class DeleteClient(
     val serverIds: List<String>? = null,
     val full: Boolean? = null,
-    val inboundId: Int? = null
+    val inboundId: Int? = null,
 )
 
 @Serializable
 private data class Online(
-    val serverId: String
+    val serverId: String,
 )
