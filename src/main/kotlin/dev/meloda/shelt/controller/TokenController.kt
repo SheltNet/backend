@@ -21,7 +21,7 @@ import java.util.*
 class TokenController(
     private val service: TokenService,
     private val userService: UserService,
-    private val validator: TokenValidator
+    private val validator: TokenValidator,
 ) : Controller() {
 
     override var validation: RouteValidation? = {
@@ -63,6 +63,13 @@ class TokenController(
                 get {
                     val tokens = service.getAll().map(TokenEntity::asPresentation)
                     respondSuccess { tokens }
+                }
+                get("unclaimed") {
+                    val tokens = service.getAll().map(TokenEntity::asPresentation)
+                    val unclaimed = tokens.filter { token ->
+                        userService.getByToken(token.token) == null
+                    }
+                    respondSuccess { unclaimed }
                 }
                 post {
                     val body = call.receive<CreateToken>()
@@ -137,18 +144,18 @@ class TokenController(
 private data class CreateToken(
     val id: String? = null,
     val token: String,
-    val type: Int? = null
+    val type: Int? = null,
 )
 
 @Serializable
 private data class UpdateToken(
     val token: String? = null,
-    val type: Int? = null
+    val type: Int? = null,
 )
 
 @Serializable
 private data class TokenInfo(
     val id: String,
     val telegramUserId: Long?,
-    val type: Int
+    val type: Int,
 )
