@@ -31,7 +31,6 @@ fun Application.module() {
     initEnvironment()
     configureDatabase()
     configureStatusPages()
-    configureHealth()
     configureCallLogging()
     configureRateLimit()
     configureSockets()
