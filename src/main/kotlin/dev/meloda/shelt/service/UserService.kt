@@ -20,6 +20,12 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         Users.selectAll().map(::mapResultRow)
     }
 
+    suspend fun getAllByPaymentDay(paymentDay: Int): List<UserEntity> = dbQuery {
+        Users.selectAll()
+            .where { Users.paymentDay eq paymentDay }
+            .map(::mapResultRow)
+    }
+
     override suspend fun getById(id: UUID): UserEntity? = dbQuery {
         Users.selectAll()
             .where { Users.id eq id }
@@ -47,6 +53,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[telegramId] = entity.telegramId
             it[token] = entity.token
             it[state] = entity.state
+            it[paymentDay] = entity.paymentDay
+            it[notifyDays] = entity.notifyDays
         }.value
     }
 
@@ -56,6 +64,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             this[Users.telegramId] = entity.telegramId
             this[Users.token] = entity.token
             this[Users.state] = entity.state
+            this[Users.paymentDay] = entity.paymentDay
+            this[Users.notifyDays] = entity.notifyDays
         }.map { row -> row[Users.id].value }
     }
 
@@ -64,6 +74,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[telegramId] = entity.telegramId
             it[token] = entity.token
             it[state] = entity.state
+            it[paymentDay] = entity.paymentDay
+            it[notifyDays] = entity.notifyDays
         } == 1
     }
 
@@ -79,7 +91,9 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         id = row[Users.id].value,
         telegramId = row[Users.telegramId],
         token = row[Users.token],
-        state = row[Users.state]
+        state = row[Users.state],
+        paymentDay = row[Users.paymentDay],
+        notifyDays = row[Users.notifyDays]
     )
 }
 

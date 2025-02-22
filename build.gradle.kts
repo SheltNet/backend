@@ -21,6 +21,14 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
+kotlin {
+    compilerOptions {
+        if (System.getProperty("idea.active") == "true") {
+            freeCompilerArgs = listOf("-Xdebug")
+        }
+    }
+}
+
 dependencies {
     implementation(libs.koin.ktor)
 

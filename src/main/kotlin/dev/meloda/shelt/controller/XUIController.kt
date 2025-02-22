@@ -188,9 +188,14 @@ class XUIController(
 
                                 val upload = stats.sumOf(XUIClientStat::up)
                                 val download = stats.sumOf(XUIClientStat::down)
+                                val expireTime = stats
+                                    .map(XUIClientStat::expiryTime)
+                                    .filter { it > 0 }
+                                    .minOfOrNull { it }
 
                                 respondSuccess {
                                     ClientInfo(
+                                        expireTime = expireTime,
                                         totalDownloadedBytes = download,
                                         totalUploadedBytes = upload
                                     )
@@ -364,8 +369,15 @@ class XUIController(
 
                 val upload = profileInfos.sumOf(ProfileInfo::upload)
                 val download = profileInfos.sumOf(ProfileInfo::download)
-                val total = profileInfos.singleOrNull()?.total ?: 0
-                val expire = profileInfos.singleOrNull()?.expire ?: 0
+                val total = profileInfos
+                    .map { it.total }
+                    .filter { it > 0 }
+                    .minOfOrNull { it } ?: 0
+
+                val expire = profileInfos
+                    .map { it.expire }
+                    .filter { it > 0 }
+                    .minOfOrNull { it } ?: 0
 
                 headersMap += "subscription-userinfo" to "upload=$upload;download=$download;total=$total;expire=$expire"
 
@@ -423,6 +435,7 @@ private data class Online(
 
 @Serializable
 private data class ClientInfo(
+    val expireTime: Long?,
     val totalDownloadedBytes: Long,
     val totalUploadedBytes: Long,
 )

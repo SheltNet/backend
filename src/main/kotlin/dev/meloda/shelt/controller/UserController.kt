@@ -78,7 +78,9 @@ class UserController(
                             id = body.id?.toUUID() ?: UUID.randomUUID(),
                             telegramId = body.telegramUserId,
                             token = body.token,
-                            state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value
+                            state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
+                            paymentDay = body.paymentDay ?: 15,
+                            notifyDays = body.notifyDays
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -91,7 +93,9 @@ class UserController(
                                 id = body.id?.toUUID() ?: UUID.randomUUID(),
                                 telegramId = body.telegramUserId,
                                 token = body.token,
-                                state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value
+                                state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
+                                paymentDay = body.paymentDay ?: 15,
+                                notifyDays = body.notifyDays
                             )
                         }
                     ).map(UUID::toString)
@@ -116,16 +120,18 @@ class UserController(
 
                         val body = call.receive<UpdateUser>()
 
+                        // TODO: 15-Feb-25, Danil Nikolaev: improve nullable fields
                         val new = current.copy(
                             token = body.token ?: current.token,
-                            state = body.state ?: current.state
+                            state = body.state ?: current.state,
+                            paymentDay = body.paymentDay ?: current.paymentDay,
+                            notifyDays = body.notifyDays ?: current.notifyDays
                         )
 
                         val isSuccess = service.update(id, new)
                         respondSuccess { isSuccess }
                     }
                 }
-
             }
         }
     }
@@ -137,10 +143,14 @@ private data class CreateUser(
     val telegramUserId: Long,
     val token: String,
     val state: Int? = null,
+    val paymentDay: Int? = null,
+    val notifyDays: String? = null,
 )
 
 @Serializable
 private data class UpdateUser(
     val token: String? = null,
     val state: Int? = null,
+    val paymentDay: Int? = null,
+    val notifyDays: String? = null,
 )

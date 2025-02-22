@@ -9,13 +9,17 @@ data class User(
     val id: String,
     val telegramId: Long,
     val token: String,
-    val state: Int
+    val state: Int,
+    val paymentDay: Int,
+    val notifyDays: String?,
 ) {
 
     fun asEntity(): UserEntity = UserEntity(
         id = id.toUUID(),
         telegramId = telegramId,
         token = token,
-        state = state
+        state = state,
+        paymentDay = paymentDay,
+        notifyDays = notifyDays
     )
 }

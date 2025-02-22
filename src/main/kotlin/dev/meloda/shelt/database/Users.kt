@@ -6,4 +6,6 @@ object Users : UUIDTable() {
     val telegramId = long("telegram_id").uniqueIndex()
     val token = text("token").references(Tokens.token).uniqueIndex()
     val state = integer("state")
+    val paymentDay = integer("payment_day").default(15)
+    val notifyDays = text("notify_days").nullable()
 }
