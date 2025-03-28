@@ -76,6 +76,7 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[state] = entity.state
             it[paymentDay] = entity.paymentDay
             it[notifyDays] = entity.notifyDays
+            it[showQr] = entity.showQrCode
         } == 1
     }
 
@@ -93,7 +94,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         token = row[Users.token],
         state = row[Users.state],
         paymentDay = row[Users.paymentDay],
-        notifyDays = row[Users.notifyDays]
+        notifyDays = row[Users.notifyDays],
+        showQrCode = row[Users.showQr]
     )
 }
 

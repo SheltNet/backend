@@ -80,7 +80,8 @@ class UserController(
                             token = body.token,
                             state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
                             paymentDay = body.paymentDay ?: 15,
-                            notifyDays = body.notifyDays
+                            notifyDays = body.notifyDays,
+                            showQrCode = body.showQrCode == true
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -95,7 +96,8 @@ class UserController(
                                 token = body.token,
                                 state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
                                 paymentDay = body.paymentDay ?: 15,
-                                notifyDays = body.notifyDays
+                                notifyDays = body.notifyDays,
+                                showQrCode = body.showQrCode == true
                             )
                         }
                     ).map(UUID::toString)
@@ -125,7 +127,8 @@ class UserController(
                             token = body.token ?: current.token,
                             state = body.state ?: current.state,
                             paymentDay = body.paymentDay ?: current.paymentDay,
-                            notifyDays = body.notifyDays ?: current.notifyDays
+                            notifyDays = body.notifyDays ?: current.notifyDays,
+                            showQrCode = body.showQrCode ?: current.showQrCode
                         )
 
                         val isSuccess = service.update(id, new)
@@ -145,6 +148,7 @@ private data class CreateUser(
     val state: Int? = null,
     val paymentDay: Int? = null,
     val notifyDays: String? = null,
+    val showQrCode: Boolean? = true
 )
 
 @Serializable
@@ -153,4 +157,5 @@ private data class UpdateUser(
     val state: Int? = null,
     val paymentDay: Int? = null,
     val notifyDays: String? = null,
+    val showQrCode: Boolean? = null
 )

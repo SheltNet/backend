@@ -8,4 +8,5 @@ object Users : UUIDTable() {
     val state = integer("state")
     val paymentDay = integer("payment_day").default(15)
     val notifyDays = text("notify_days").nullable()
+    val showQr = bool("show_qr").default(true)
 }
