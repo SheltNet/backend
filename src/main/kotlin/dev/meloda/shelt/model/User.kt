@@ -13,6 +13,8 @@ data class User(
     val paymentDay: Int,
     val notifyDays: String?,
     val showQrCode: Boolean,
+    val price: Int?,
+    val additionalPaymentInfo: String?,
 ) {
 
     fun asEntity(): UserEntity = UserEntity(
@@ -22,6 +24,8 @@ data class User(
         state = state,
         paymentDay = paymentDay,
         notifyDays = notifyDays,
-        showQrCode = showQrCode
+        showQrCode = showQrCode,
+        price = price,
+        additionalPaymentInfo = additionalPaymentInfo,
     )
 }

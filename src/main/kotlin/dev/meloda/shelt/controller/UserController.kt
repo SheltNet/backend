@@ -81,7 +81,9 @@ class UserController(
                             state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
                             paymentDay = body.paymentDay ?: 15,
                             notifyDays = body.notifyDays,
-                            showQrCode = body.showQrCode == true
+                            showQrCode = body.showQrCode == true,
+                            price = body.price,
+                            additionalPaymentInfo = body.additionalPaymentInfo
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -97,7 +99,9 @@ class UserController(
                                 state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
                                 paymentDay = body.paymentDay ?: 15,
                                 notifyDays = body.notifyDays,
-                                showQrCode = body.showQrCode == true
+                                showQrCode = body.showQrCode == true,
+                                price = body.price,
+                                additionalPaymentInfo = body.additionalPaymentInfo
                             )
                         }
                     ).map(UUID::toString)
@@ -128,7 +132,9 @@ class UserController(
                             state = body.state ?: current.state,
                             paymentDay = body.paymentDay ?: current.paymentDay,
                             notifyDays = body.notifyDays ?: current.notifyDays,
-                            showQrCode = body.showQrCode ?: current.showQrCode
+                            showQrCode = body.showQrCode ?: current.showQrCode,
+                            price = body.price ?: current.price,
+                            additionalPaymentInfo = body.additionalPaymentInfo ?: current.additionalPaymentInfo
                         )
 
                         val isSuccess = service.update(id, new)
@@ -148,7 +154,9 @@ private data class CreateUser(
     val state: Int? = null,
     val paymentDay: Int? = null,
     val notifyDays: String? = null,
-    val showQrCode: Boolean? = true
+    val showQrCode: Boolean? = true,
+    val price: Int? = null,
+    val additionalPaymentInfo: String? = null,
 )
 
 @Serializable
@@ -157,5 +165,7 @@ private data class UpdateUser(
     val state: Int? = null,
     val paymentDay: Int? = null,
     val notifyDays: String? = null,
-    val showQrCode: Boolean? = null
+    val showQrCode: Boolean? = null,
+    val price: Int? = null,
+    val additionalPaymentInfo: String? = null,
 )

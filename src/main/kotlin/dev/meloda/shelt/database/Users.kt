@@ -9,4 +9,6 @@ object Users : UUIDTable() {
     val paymentDay = integer("payment_day").default(15)
     val notifyDays = text("notify_days").nullable()
     val showQr = bool("show_qr").default(true)
+    val price = integer("price").nullable()
+    val additionalPaymentInfo = text("additional_payment_info").nullable()
 }

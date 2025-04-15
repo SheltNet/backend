@@ -55,6 +55,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[state] = entity.state
             it[paymentDay] = entity.paymentDay
             it[notifyDays] = entity.notifyDays
+            it[price] = entity.price
+            it[additionalPaymentInfo] = entity.additionalPaymentInfo
         }.value
     }
 
@@ -66,6 +68,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             this[Users.state] = entity.state
             this[Users.paymentDay] = entity.paymentDay
             this[Users.notifyDays] = entity.notifyDays
+            this[Users.price] = entity.price
+            this[Users.additionalPaymentInfo] = entity.additionalPaymentInfo
         }.map { row -> row[Users.id].value }
     }
 
@@ -77,6 +81,8 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
             it[paymentDay] = entity.paymentDay
             it[notifyDays] = entity.notifyDays
             it[showQr] = entity.showQrCode
+            it[price] = entity.price
+            it[additionalPaymentInfo] = entity.additionalPaymentInfo
         } == 1
     }
 
@@ -95,7 +101,9 @@ class UserService(database: Database) : DatabaseService<UserEntity, UUID>() {
         state = row[Users.state],
         paymentDay = row[Users.paymentDay],
         notifyDays = row[Users.notifyDays],
-        showQrCode = row[Users.showQr]
+        showQrCode = row[Users.showQr],
+        price = row[Users.price],
+        additionalPaymentInfo = row[Users.additionalPaymentInfo]
     )
 }
 
