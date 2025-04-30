@@ -2,7 +2,7 @@
 exposed = "0.57.0"
 h2 = "2.3.232"
 koin = "4.0.1"
-kotlin = "2.1.0"
+kotlin = "2.1.10"
 ktor = "3.0.3"
 logback = "1.5.16"
 postgres = "42.7.4"
