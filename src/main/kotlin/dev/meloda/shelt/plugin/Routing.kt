@@ -45,7 +45,7 @@ fun Application.configureRouting() {
 
         route("ws") {
             webSocket {
-                eventManager.init(this)
+                eventManager.init(this@configureRouting, this)
                 eventManager.start()
 
                 runCatching {
@@ -69,7 +69,7 @@ fun Application.configureRouting() {
 
             authenticate {
                 post {
-                    val body = call.receive<String>().toString()
+                    val body = call.receive<String>()
                     eventManager.emit(body)
                     respondSuccess { 1 }
                 }

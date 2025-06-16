@@ -4,10 +4,13 @@ import dev.meloda.shelt.model.Event
 import dev.meloda.shelt.model.EventKind
 import dev.meloda.shelt.model.SocketEvent
 import dev.meloda.shelt.service.UserService
+import io.ktor.server.application.Application
+import io.ktor.server.application.log
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.serialization.json.Json
+import org.slf4j.Logger
 import java.time.YearMonth
 import java.util.*
 import kotlin.time.Duration.Companion.seconds
@@ -30,22 +33,29 @@ class EventManager(
     private var _session: WebSocketSession? = null
     private val session: WebSocketSession get() = requireNotNull(_session)
 
-    fun init(session: WebSocketSession) {
-        this._session = session
+    private var logger: Logger? = null
+
+    fun init(application: Application, session: WebSocketSession) {
+        this@EventManager._session = session
+        this.logger = application.log
+        logger?.debug("[EventManager]: init")
     }
 
     fun start() {
+        logger?.debug("[EventManager]: start")
         job = launch {
             eventSharedFlow.collect(::handle)
         }
     }
 
     fun stop() {
+        logger?.debug("[EventManager]: stop")
         job?.cancel()
         job = null
     }
 
     suspend fun handle(body: String) {
+        logger?.debug("[EventManager]: handle: $body")
         val kind = body.split(" ").firstOrNull()?.let(EventKind::parseOrNull) ?: return
 
         when (kind) {
@@ -234,6 +244,7 @@ class EventManager(
     }
 
     suspend fun emit(event: String) {
+        logger?.debug("[EventManager]: emit: $event")
         eventSharedFlow.emit(event)
     }
 }
