@@ -293,7 +293,8 @@ class XUIController(
                         subIds.map { subId ->
                             async(Dispatchers.IO) {
                                 kotlin.runCatching {
-                                    val url = "${server.url}:${server.subsPort}/${server.subsPath}/$subId"
+                                    // TODO: 06-Aug-25, Danil Nikolaev: make it normal
+                                    val url = "s${server.url}:${server.subsPort}/${server.subsPath}/$subId"
 
                                     val response = client.get(urlString = url)
 
