@@ -8,11 +8,6 @@ plugins {
 group = "dev.meloda.shelt"
 version = "0.0.1"
 
-tasks.named("shadowDistTar").configure { enabled = false }
-tasks.named("shadowDistZip").configure { enabled = false }
-tasks.named("installShadowDist").configure { enabled = false }
-
-
 application {
     mainClass.set("dev.meloda.shelt.ApplicationKt")
 
