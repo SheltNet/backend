@@ -294,7 +294,11 @@ class XUIController(
                             async(Dispatchers.IO) {
                                 kotlin.runCatching {
                                     // TODO: 06-Aug-25, Danil Nikolaev: make it normal
-                                    val url = "s${server.url}:${server.subsPort}/${server.subsPath}/$subId"
+                                    val url = "${
+                                        server.url
+                                            .replace("http://", "http://s")
+                                            .replace("https://", "https://s")
+                                    }:${server.subsPort}/${server.subsPath}/$subId"
 
                                     val response = client.get(urlString = url)
 
