@@ -49,9 +49,9 @@ class ServerValidator : Validator<ServerValidationModel>() {
                 cookie != null && cookie.trim().isEmpty()
             }
 
-            reasons.addIf("port and subsPort must not be the same ($port)") {
-                port != null && subsPort != null && port == subsPort
-            }
+//            reasons.addIf("port and subsPort must not be the same ($port)") {
+//                port != null && subsPort != null && port == subsPort
+//            }
         }
 
         if (reasons.isEmpty()) {
