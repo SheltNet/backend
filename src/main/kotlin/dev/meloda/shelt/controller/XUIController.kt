@@ -341,6 +341,15 @@ class XUIController(
                         .filterNot { (_, value, _) -> value.startsWith("404") || value.startsWith("Error") }
                         .map { (server, value) -> server to value.trim() }
                         .map { (server, value) -> server to Base64.getDecoder().decode(value).let(::String) }
+                        // TODO: 07-Aug-25, Danil Nikolaev: remove and make normal
+                        .map { (server, value) ->
+                            val newValue = value.replaceRange(
+                                value.indexOf("@")..value.indexOf("?"),
+                                "@${server.url.replace("https://", "").replace("http://", "")}:443?"
+                            )
+
+                            server to newValue
+                        }
                         .map { (server, value) -> server to value.replaceAfter("#", server.name) }
                         .map { (server, value) ->
                             "$value ${
