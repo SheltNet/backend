@@ -14,7 +14,8 @@ data class Server(
     val path: String,
     val subsPath: String,
     val subsPort: Int,
-    val cookie: String?
+    val cookie: String?,
+    val ip: String,
 ) {
     fun asEntity(): ServerEntity = ServerEntity(
         id = id.toUUID(),
@@ -25,6 +26,7 @@ data class Server(
         path = path,
         subsPath = subsPath,
         subsPort = subsPort,
-        cookie = cookie
+        cookie = cookie,
+        ip = ip
     )
 }

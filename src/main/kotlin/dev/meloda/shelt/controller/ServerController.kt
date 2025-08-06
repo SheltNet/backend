@@ -95,7 +95,8 @@ class ServerController(
                             port = body.port,
                             subsPath = body.subsPath,
                             subsPort = body.subsPort,
-                            cookie = body.cookie
+                            cookie = body.cookie,
+                            ip = body.ip
                         )
                     ).toString()
                     respondSuccess(HttpStatusCode.Created) { id }
@@ -114,7 +115,8 @@ class ServerController(
                                 path = body.path,
                                 subsPath = body.subsPath,
                                 subsPort = body.subsPort,
-                                cookie = body.cookie
+                                cookie = body.cookie,
+                                ip = body.ip
                             )
                         }
                     ).map(UUID::toString)
@@ -139,7 +141,8 @@ class ServerController(
                         path = body.path ?: current.path,
                         subsPath = body.subsPath ?: current.subsPath,
                         subsPort = body.subsPort ?: current.subsPort,
-                        cookie = body.cookie?.takeIf { it.isNotEmpty() } ?: current.cookie
+                        cookie = body.cookie?.takeIf { it.isNotEmpty() } ?: current.cookie,
+                        ip = body.ip ?: current.ip
                     )
 
                     val isSuccess = service.update(id, new)
@@ -160,7 +163,8 @@ private data class CreateServer(
     val path: String,
     val subsPath: String,
     val subsPort: Int,
-    val cookie: String? = null
+    val cookie: String? = null,
+    val ip: String
 )
 
 @Serializable
@@ -172,5 +176,6 @@ private data class UpdateServer(
     val path: String? = null,
     val subsPath: String? = null,
     val subsPort: Int? = null,
-    val cookie: String? = null
+    val cookie: String? = null,
+    val ip: String? = null
 )

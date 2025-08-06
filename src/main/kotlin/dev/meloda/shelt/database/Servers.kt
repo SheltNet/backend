@@ -11,4 +11,5 @@ object Servers : UUIDTable() {
     val subsPath = text("subsPath")
     val subsPort = integer("subs_port")
     val cookie = text("cookie").nullable()
+    val ip = text("ip")
 }

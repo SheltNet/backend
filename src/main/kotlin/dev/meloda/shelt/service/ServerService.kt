@@ -38,6 +38,7 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             it[subsPath] = entity.subsPath
             it[subsPort] = entity.subsPort
             it[cookie] = entity.cookie
+            it[ip] = entity.ip
         }[Servers.id].value
     }
 
@@ -52,6 +53,7 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             this[Servers.subsPath] = entity.subsPath
             this[Servers.subsPort] = entity.subsPort
             this[Servers.cookie] = entity.cookie
+            this[Servers.ip] = entity.ip
         }.map { row -> row[Servers.id].value }
     }
 
@@ -65,6 +67,7 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
             it[subsPath] = entity.subsPath
             it[subsPort] = entity.subsPort
             it[cookie] = entity.cookie
+            it[ip] = entity.ip
         } == 1
     }
 
@@ -85,6 +88,7 @@ class ServerService(database: Database) : DatabaseService<ServerEntity, UUID>() 
         path = row[Servers.path],
         subsPath = row[Servers.subsPath],
         subsPort = row[Servers.subsPort],
-        cookie = row[Servers.cookie]
+        cookie = row[Servers.cookie],
+        ip = row[Servers.ip]
     )
 }

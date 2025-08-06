@@ -345,7 +345,7 @@ class XUIController(
                         .map { (server, value) ->
                             val newValue = value.replaceRange(
                                 value.indexOf("@")..value.indexOf("?"),
-                                "@${server.url.replace("https://", "").replace("http://", "")}:443?"
+                                "@${server.ip}:443?"
                             )
 
                             server to newValue
@@ -370,7 +370,7 @@ class XUIController(
 
                 val respondText = subs
                     .joinToString(separator = "\n")
-                    .let { Base64.getEncoder().encode(it.toByteArray()).let(::String) }
+                    .let { Base64.getEncoder().encodeToString(it.toByteArray()) }
 
                 val headersMap = mutableMapOf<String, String>()
 
