@@ -1,22 +1,25 @@
-FROM gradle:latest AS cache
-RUN mkdir -p /home/gradle/cache_home
-ENV GRADLE_USER_HOME=/home/gradle/cache_home
-
-COPY gradlew /home/gradle/app/
-COPY gradle /home/gradle/app/gradle
-
-COPY build.gradle.* gradle.properties /home/gradle/app/
+FROM gradle:8.6.0-jdk21 AS cache-deps
 WORKDIR /home/gradle/app
-RUN ./gradlew clean build -i --stacktrace
 
-FROM gradle:latest AS build
-COPY --from=cache /home/gradle/cache_home /home/gradle/.gradle
-COPY --chown=gradle:gradle . /home/gradle/src
-WORKDIR /home/gradle/src
+COPY gradlew .
+COPY gradle gradle
+COPY build.gradle.kts settings.gradle.kts gradle.properties ./
+
+RUN ./gradlew dependencies --no-daemon || true
+
+FROM gradle:8.6.0-jdk21 AS build
+WORKDIR /home/gradle/app
+
+COPY --from=cache-deps /home/gradle/.gradle /home/gradle/.gradle
+
+COPY . .
+
 RUN ./gradlew buildFatJar --no-daemon
 
 FROM amazoncorretto:21 AS runtime
+WORKDIR /app
+
+COPY --from=build /home/gradle/app/build/libs/*.jar app.jar
+
 EXPOSE 8080
-RUN mkdir /app
-COPY --from=build /home/gradle/src/build/libs/*.jar /app/ktor-docker-sample.jar
-ENTRYPOINT ["java", "-jar", "/app/ktor-docker-sample.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
