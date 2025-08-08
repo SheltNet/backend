@@ -355,8 +355,8 @@ class XUIController(
                             "$value ${
                                 when (server.locationIndex.let { ServerLocation.entries[it] }) {
                                     ServerLocation.UNKNOWN -> ""
-                                    ServerLocation.GERMANY -> "%F0%9F%87%A9%F0%9F%87%AA"
-                                    ServerLocation.FINLAND -> "%F0%9F%87%AB%F0%9F%87%AE"
+                                    ServerLocation.GERMANY -> "\uD83C\uDDE9\uD83C\uDDEA"
+                                    ServerLocation.FINLAND -> "\uD83C\uDDEB\uD83C\uDDEE"
                                 }
                             }"
                         }.toList()
