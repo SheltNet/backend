@@ -32,6 +32,8 @@ fun main() {
 fun Application.module() {
     initEnvironment()
     configureDatabase()
+    configureAutoHeadResponse()
+    configureCORS()
     configureStatusPages()
     configureCallLogging()
     configureRateLimit()

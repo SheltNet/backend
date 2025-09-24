@@ -49,6 +49,8 @@ dependencies {
     implementation(libs.ktor.server.rate.limit)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.websockets)
+    implementation(libs.ktor.server.auto.head.response)
+    implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.call.logging)
     implementation(libs.ktor.server.auth)
