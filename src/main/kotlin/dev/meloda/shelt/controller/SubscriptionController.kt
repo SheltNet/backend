@@ -1,137 +1,125 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
-import dev.meloda.shelt.base.RouteValidation
-import dev.meloda.shelt.common.respondSuccess
+import dev.meloda.shelt.common.FlClashXHeaders
+import dev.meloda.shelt.common.XrayHeaders
+import dev.meloda.shelt.common.respondError
 import dev.meloda.shelt.common.toUUID
-import dev.meloda.shelt.exception.ItemNotFoundException
+import dev.meloda.shelt.config.Environment
+import dev.meloda.shelt.model.UserStatus
+import dev.meloda.shelt.model.entity.NodeEntity
 import dev.meloda.shelt.model.entity.SubscriptionEntity
-import dev.meloda.shelt.model.validation.SubscriptionValidationModel
-import dev.meloda.shelt.service.SubscriptionService
-import dev.meloda.shelt.service.UserService
-import dev.meloda.shelt.validator.SubscriptionValidator
+import dev.meloda.shelt.repository.NodeRepository
+import dev.meloda.shelt.repository.SubscriptionsRepository
+import dev.meloda.shelt.repository.UserNodesRepository
+import dev.meloda.shelt.repository.UserRepository
+import dev.meloda.shelt.utils.Utils
 import io.ktor.http.*
-import io.ktor.server.auth.*
-import io.ktor.server.request.*
+import io.ktor.server.plugins.*
+import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import kotlinx.serialization.Serializable
+import io.ktor.server.util.*
+import java.net.URLEncoder
 import java.util.*
 
 class SubscriptionController(
-    private val service: SubscriptionService,
-    private val validator: SubscriptionValidator,
-    private val userService: UserService
-) : Controller() {
+    private val userRepository: UserRepository,
+    private val nodeRepository: NodeRepository,
+    private val userNodesRepository: UserNodesRepository,
+    private val subscriptionsRepository: SubscriptionsRepository,
+) : Controller {
 
-    override var validation: RouteValidation? = {
-        validate<CreateSubscription> { body ->
-            validator.validate(
-                SubscriptionValidationModel(
-                    id = body.id,
-                    userToken = body.userToken,
-                    subscription = body.subscription
+    override val basePath: String = "/sub"
+    override val requiresAuth: Boolean = false
+
+    override fun Route.applyRoutes() {
+        get("{userId}") {
+            val userId = call.parameters.getOrFail("userId").toUUID()
+            val currentUser = userRepository.getById(userId)
+                ?: throw NotFoundException("User with id $userId not found")
+
+            val type = call.request.queryParameters["type"]
+            val userAgent: String = call.request.headers["User-Agent"].orEmpty()
+
+            val subType = type?.takeIf { it in listOf("xray", "clash") } ?: run {
+                if (userAgent.lowercase().contains("clash")) {
+                    "clash"
+                } else "xray"
+            }
+
+            if (currentUser.status in listOf(UserStatus.DISABLED, UserStatus.NOT_REGISTERED)) {
+                respondError(HttpStatusCode.Forbidden) { "subscription_inactive" }
+                return@get
+            }
+
+            val userNodeIds = subscriptionsRepository.getByUser(userId)
+                .map(SubscriptionEntity::nodeId)
+
+            val userNodes = userNodeIds.let { nodeRepository.getByIds(it) }
+
+            val credentials = userNodesRepository.getByUserAndNodes(userId, userNodeIds)
+            val headersMap = mutableMapOf<String, String>()
+
+            Environment.profileTitle?.let { title ->
+                headersMap += XrayHeaders.ProfileTitle to kotlin.run {
+                    "base64:" + Base64.getUrlEncoder().encodeToString(title.toByteArray(Charsets.UTF_8))
+                }
+
+                headersMap += "Content-Disposition" to
+                        "attachment; filename=${URLEncoder.encode(title, Charsets.UTF_8)}"
+            }
+            Environment.profileUpdateInterval?.let { interval ->
+                headersMap += XrayHeaders.ProfileUpdateInterval to interval.toString()
+            }
+
+            headersMap += XrayHeaders.SubscriptionUserInfo to "" +
+                    "upload=${currentUser.upload};" +
+                    "download=${currentUser.download};" +
+                    "total=${currentUser.totalTraffic ?: 0};" +
+                    "expire=${currentUser.expiredAt?.epochSeconds ?: 0}"
+
+            if (userAgent.contains("FlClash X")) {
+                Environment.profileTitle?.let { headersMap += FlClashXHeaders.ServiceName to it }
+                headersMap += mapOf(
+                    FlClashXHeaders.Custom to "add",
+                    FlClashXHeaders.Widgets to "announce,metainfo,networkDetection,intranetIp,changeServerButton,serviceInfo,networkSpeed,trafficUsage,memoryInfo",
+                    FlClashXHeaders.View to "type:tab; sort:delay; layout:loose; icon:standard; card:min"
                 )
-            )
-        }
+            }
 
-        validate<List<CreateSubscription>> { bodies ->
-            validator.validateAll(
-                bodies.map { body ->
-                    SubscriptionValidationModel(
-                        id = body.id,
-                        userToken = body.userToken,
-                        subscription = body.subscription
-                    )
-                }
-            )
-        }
-
-        validate<UpdateSubscription> { body ->
-            validator.validate(
-                SubscriptionValidationModel(
-                    id = null,
-                    userToken = body.userToken,
-                    subscription = body.subscription
+            headersMap.forEach { (key, value) ->
+                call.response.headers.append(
+                    name = key,
+                    value = value
                 )
-            )
-        }
-    }
+            }
 
-    override fun Route.routes() {
-        authenticate {
-            route("/subscriptions") {
-                installValidation()
+            when (subType) {
+                "xray" -> {
+                    val lines = userNodes
+                        .sortedBy(NodeEntity::name)
+                        .mapNotNull { node ->
+                            val cred = credentials.firstOrNull { it.nodeId == node.id }
+                            if (cred != null) {
+                                Utils.renderVlessRealityUri(realityUuid = cred.uuid.toString(), node = node)
+                            } else null
+                        }
 
-                get {
-                    val subscriptions = service.getAll().map(SubscriptionEntity::asPresentation)
-                    respondSuccess { subscriptions }
+                    val body = lines.joinToString("\n")
+                    val b64 = Base64.getEncoder().encodeToString(body.toByteArray())
+                    call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+                    call.respondText(b64, ContentType.Text.Plain)
                 }
-                post {
-                    val body = call.receive<CreateSubscription>()
-                    val user = userService.getByToken(body.userToken) ?: throw NullPointerException("F off")
 
-                    val id = service.insert(
-                        SubscriptionEntity(
-                            id = body.id?.toUUID() ?: UUID.randomUUID(),
-                            userId = user.id,
-                            subscription = body.subscription
-                        )
-                    ).toString()
-                    respondSuccess(HttpStatusCode.Created) { id }
-                }
-                post("batch") {
-                    val subscriptions = call.receive<List<CreateSubscription>>()
-                    val entities = subscriptions.map { body ->
-                        SubscriptionEntity(
-                            id = body.id?.toUUID() ?: UUID.randomUUID(),
-                            userId = userService.getByToken(body.userToken)?.id
-                                ?: throw NullPointerException("F off"),
-                            subscription = body.subscription
-
-                        )
-                    }
-                    val ids = service.insertAll(entities).map(UUID::toString)
-                    respondSuccess(HttpStatusCode.Created) { ids }
-                }
-                delete("{id}") {
-                    val id = call.parameters["id"]!!.toUUID()
-                    service.getById(id) ?: throw ItemNotFoundException("Subscription with id $id not found")
-
-                    val isSuccess = service.delete(id)
-                    respondSuccess { isSuccess }
-                }
-                patch("{id}") {
-                    val id = call.parameters["id"]!!.toUUID()
-                    val current =
-                        service.getById(id) ?: throw ItemNotFoundException("Subscription with id $id not found")
-                    val body = call.receive<UpdateSubscription>()
-
-                    val user = body.userToken?.let {
-                        userService.getByToken(body.userToken)
-                    } ?: userService.getById(current.userId)!!
-
-                    val new = current.copy(
-                        userId = user.id,
-                        subscription = body.subscription ?: current.subscription
+                "clash" -> {
+                    val yaml = Utils.clashSubscriptionYaml(
+                        creds = credentials,
+                        nodes = userNodes.sortedBy(NodeEntity::name)
                     )
-
-                    val isSuccess = service.update(id, new)
-                    respondSuccess { isSuccess }
+                    call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+                    call.respondText(yaml, ContentType.parse("application/yaml"))
                 }
             }
         }
     }
 }
-
-@Serializable
-private data class CreateSubscription(
-    val id: String? = null,
-    val userToken: String,
-    val subscription: String
-)
-
-@Serializable
-private data class UpdateSubscription(
-    val userToken: String? = null,
-    val subscription: String? = null
-)

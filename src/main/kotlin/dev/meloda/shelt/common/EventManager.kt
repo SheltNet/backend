@@ -1,250 +1,263 @@
 package dev.meloda.shelt.common
 
-import dev.meloda.shelt.model.Event
-import dev.meloda.shelt.model.EventKind
-import dev.meloda.shelt.model.SocketEvent
-import dev.meloda.shelt.service.UserService
-import io.ktor.server.application.Application
-import io.ktor.server.application.log
+import dev.meloda.shelt.config.Environment
+import dev.meloda.shelt.logger
+import dev.meloda.shelt.model.*
+import dev.meloda.shelt.model.dto.event.EventDto
+import dev.meloda.shelt.repository.UserRepository
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.serialization.json.Json
-import org.slf4j.Logger
-import java.time.YearMonth
+import kotlinx.serialization.json.decodeFromJsonElement
 import java.util.*
 import kotlin.time.Duration.Companion.seconds
 
 class EventManager(
     private val json: Json,
-    private val userService: UserService
+    private val userRepository: UserRepository,
 ) : CoroutineScope {
 
     private val exceptionHandler =
         CoroutineExceptionHandler { _, throwable ->
-            println("EventManager: Error: ${throwable.stackTraceToString()}")
+            logger.errorTag(TAG, throwable.stackTraceToString())
         }
 
     override val coroutineContext = Dispatchers.IO + exceptionHandler
 
-    private var job: Job? = null
-    private val eventSharedFlow = MutableSharedFlow<String>()
+    private var session: WebSocketSession? = null
+    private var isEnabled: Boolean = false
 
-    private var _session: WebSocketSession? = null
-    private val session: WebSocketSession get() = requireNotNull(_session)
+    fun init(session: WebSocketSession) {
+        isEnabled = Environment.enableEvents
+        if (!isEnabled) {
+            logger.debugTag(TAG, "EVENTS WAS NOT ENABLED")
+            return
+        }
 
-    private var logger: Logger? = null
-
-    fun init(application: Application, session: WebSocketSession) {
-        this@EventManager._session = session
-        this.logger = application.log
-        logger?.debug("[EventManager]: init")
+        logger.debugTag(TAG, "INIT")
+        this.session = session
     }
 
     fun start() {
-        logger?.debug("[EventManager]: start")
-        job = launch {
-            eventSharedFlow.collect(::handle)
+        if (!isEnabled) {
+            return
         }
+
+        logger.debugTag(TAG, "START")
     }
 
     fun stop() {
-        logger?.debug("[EventManager]: stop")
-        job?.cancel()
-        job = null
+        if (!isEnabled) {
+            return
+        }
+
+        logger.debugTag(TAG, "STOP")
+        session = null
     }
 
-    suspend fun handle(body: String) {
-        logger?.debug("[EventManager]: handle: $body")
-        val kind = body.split(" ").firstOrNull()?.let(EventKind::parseOrNull) ?: return
+    suspend fun handleEvent(event: Event) {
+        logger.debugTag(TAG, "handleEvent: $event")
 
-        when (kind) {
-            EventKind.Test -> {
-                val message = body
-                    .split(" ")
-                    .let {
-                        if (it.size > 1) {
-                            val builder = StringBuilder()
-                            it.subList(1, it.size).forEach { string ->
-                                builder.append(string)
-                                builder.append(" ")
-                            }
-                            builder.toString().trim()
-                        } else {
-                            "Wow damn that was a test message. Cool."
-                        }
-                    }
+        when (event) {
+            is Event.Test -> {
+                val telegramUserIds = userRepository.getTelegramIds(event.userIds)
+                val message = event.message ?: "Test event"
 
-                val affectedUserIds = listOf(100001, 100002)
-
-                for (userId in affectedUserIds) {
+                for (userId in telegramUserIds) {
                     val socketEvent = SocketEvent(
                         id = UUID.randomUUID().toString(),
-                        kind = EventKind.Test.value,
-                        event = Event.Test(
+                        kind = EventKind.TEST,
+                        event = BotEvent.Test(
                             userId = userId,
                             message = message
                         )
                     )
 
-                    send(json.encodeToString(socketEvent))
-                    delay(1.seconds)
+                    sendEvent(socketEvent)
                 }
             }
 
-            EventKind.Payment -> {
-                val dayToPay = body.split(" ")[1].toIntOrNull() ?: -1
-
-                val calendar = Calendar.getInstance()
-                val daysInCurrentMonth = YearMonth.of(
-                    calendar[Calendar.YEAR],
-                    calendar[Calendar.MONTH] + 1
-                ).lengthOfMonth()
-
-                val currentDay = calendar[Calendar.DAY_OF_MONTH]
-                val diffDays = if (currentDay > dayToPay) {
-                    daysInCurrentMonth - currentDay + dayToPay
+            is Event.Expiration -> {
+                val payingUsers = if (event.userIds.isNullOrEmpty()) {
+                    userRepository.getAllActivePayingNotifying()
                 } else {
-                    dayToPay - currentDay
+                    userRepository.getAllByIds(event.userIds)
                 }
 
-                val affectedUsers = userService.getAllByPaymentDay(dayToPay)
-                    .asSequence()
-                    .filter { !it.notifyDays.isNullOrEmpty() }
-                    .filter {
-                        val notifyDaysString = it.notifyDays.orEmpty()
-                        val notifyDays = if (notifyDaysString.contains(",")) {
-                            notifyDaysString.split(",").mapNotNull(String::toIntOrNull)
-                        } else {
-                            listOf(notifyDaysString.toIntOrNull() ?: -1)
+                payingUsers.forEach { user ->
+                    require(user.expiredAt != null && user.notifyDays != null)
+
+                    val now = Clock.System.now()
+                    if (user.expiredAt < now) {
+                        val socketEvent = SocketEvent(
+                            id = UUID.randomUUID().toString(),
+                            kind = EventKind.EXPIRATION,
+                            event = BotEvent.Expiration(user.telegramId, -1)
+                        )
+
+                        sendEvent(socketEvent)
+                    } else {
+                        val daysBeforeExpiration =
+                            now.daysUntil(user.expiredAt, timeZone = TimeZone.currentSystemDefault())
+                        val notifyDays = user.notifyDays.split(",").map(String::toInt)
+                        if (daysBeforeExpiration in notifyDays) {
+                            val socketEvent = SocketEvent(
+                                id = UUID.randomUUID().toString(),
+                                kind = EventKind.EXPIRATION,
+                                event = BotEvent.Expiration(user.telegramId, daysBeforeExpiration)
+                            )
+
+                            sendEvent(socketEvent)
                         }
-
-                        notifyDays.contains(diffDays)
                     }
-                    .toList()
-
-                for (user in affectedUsers) {
-                    val socketEvent = SocketEvent(
-                        id = UUID.randomUUID().toString(),
-                        kind = EventKind.Payment.value,
-                        event = Event.Payment(user.telegramId, diffDays)
-                    )
-
-                    send(json.encodeToString(socketEvent))
-                    delay(1.seconds)
                 }
             }
 
-            EventKind.PaymentChange -> {
-                val affectedUsers = userService.getAll()
-                    .filter { it.paymentDay > 0 }
-                    .toList()
-
-                for (user in affectedUsers) {
+            is Event.Exhaustion -> {
+                val users = userRepository.getAllByIds(event.userIds)
+                users.forEach { user ->
                     val socketEvent = SocketEvent(
                         id = UUID.randomUUID().toString(),
-                        kind = EventKind.PaymentChange.value,
-                        event = Event.PaymentChange(
-                            user.telegramId,
-                            "❗Внимание❗\n\nБыли изменены реквизиты оплаты.\nПожалуйста, ознакомьтесь с новыми реквизитами."
+                        kind = EventKind.EXHAUSTION,
+                        event = BotEvent.Exhaustion(user.telegramId)
+                    )
+
+                    sendEvent(socketEvent)
+                }
+            }
+
+            is Event.PaymentChange -> {
+                val userTelegramIds = userRepository.getPayingTelegramIds()
+                for (userId in userTelegramIds) {
+                    val socketEvent = SocketEvent(
+                        id = UUID.randomUUID().toString(),
+                        kind = EventKind.PAYMENT_CHANGE,
+                        event = BotEvent.PaymentChange(
+                            userId,
+                            event.message
+                                ?: "❗Внимание❗\n\nБыли изменены реквизиты оплаты.\nПожалуйста, ознакомьтесь с новыми реквизитами."
                         )
                     )
 
-                    send(json.encodeToString(socketEvent))
-                    delay(1.seconds)
+                    sendEvent(socketEvent)
                 }
             }
 
-            EventKind.Technical -> {
-                val message = body
-                    .split(" ")
-                    .let {
-                        val builder = StringBuilder()
-                        it.subList(1, it.size).forEach { string ->
-                            builder.append(string)
-                            builder.append(" ")
-                        }
-                        builder.toString().trim()
-                    }
-                val affectedUsers = userService.getAll()
-
-                for (user in affectedUsers) {
+            is Event.Technical -> {
+                val userIds = userRepository.getAllTelegramIds()
+                for (userId in userIds) {
                     val socketEvent = SocketEvent(
                         id = UUID.randomUUID().toString(),
-                        kind = EventKind.Technical.value,
-                        event = Event.Technical(
-                            userId = user.telegramId,
-                            message = message
+                        kind = EventKind.TECHNICAL,
+                        event = BotEvent.Technical(
+                            userId = userId,
+                            message = event.message
                         )
                     )
 
-                    send(json.encodeToString(socketEvent))
-                    delay(1.seconds)
+                    sendEvent(socketEvent)
                 }
             }
 
-            EventKind.Warning -> {
-                val userId = body.split(" ")[1].toLongOrNull() ?: return
-                val message = body
-                    .split(" ")
-                    .let {
-                        val builder = StringBuilder()
-                        it.subList(2, it.size).forEach { string ->
-                            builder.append(string)
-                            builder.append(" ")
-                        }
-                        builder.toString().trim()
-                    }
-
-                val socketEvent = SocketEvent(
-                    id = UUID.randomUUID().toString(),
-                    kind = EventKind.Warning.value,
-                    event = Event.Warning(
-                        userId = userId,
-                        message = message
-                    )
-                )
-
-                send(json.encodeToString(socketEvent))
-                delay(1.seconds)
-            }
-
-            EventKind.Feature -> {
-                val message = body
-                    .split(" ")
-                    .let {
-                        val builder = StringBuilder()
-                        it.subList(1, it.size).forEach { string ->
-                            builder.append(string)
-                            builder.append(" ")
-                        }
-                        builder.toString().trim()
-                    }
-                val affectedUsers = userService.getAll()
-
-                for (user in affectedUsers) {
+            is Event.Warning -> {
+                val userTelegramIds = userRepository.getTelegramIds(event.userIds)
+                for (userId in userTelegramIds) {
                     val socketEvent = SocketEvent(
                         id = UUID.randomUUID().toString(),
-                        kind = EventKind.Feature.value,
-                        event = Event.Feature(
-                            userId = user.telegramId,
-                            message = message
+                        kind = EventKind.WARNING,
+                        event = BotEvent.Warning(
+                            userId = userId,
+                            message = event.message
                         )
                     )
 
-                    send(json.encodeToString(socketEvent))
-                    delay(1.seconds)
+                    sendEvent(socketEvent)
+                }
+            }
+
+            is Event.Feature -> {
+                val userTelegramIds = userRepository.getAllTelegramIds()
+                for (userId in userTelegramIds) {
+                    val socketEvent = SocketEvent(
+                        id = UUID.randomUUID().toString(),
+                        kind = EventKind.FEATURE,
+                        event = BotEvent.Feature(
+                            userId = userId,
+                            message = event.message
+                        )
+                    )
+
+                    sendEvent(socketEvent)
                 }
             }
         }
     }
 
-    private suspend fun send(content: String) {
-        session.send(content)
+    fun handle(dto: EventDto) {
+        launch {
+            logger.debugTag(TAG, "HANDLE: $dto")
+
+            val event: Event = when (EventKind.valueOf(dto.kind)) {
+                EventKind.TEST -> {
+                    val body: EventBody.Test = json.decodeFromJsonElement(dto.body)
+                    Event.Test(
+                        userIds = body.userIds.map(String::toUUID),
+                        message = body.message
+                    )
+                }
+
+                EventKind.EXPIRATION -> {
+                    val body: EventBody.Expiration = json.decodeFromJsonElement(dto.body)
+                    Event.Expiration(
+                        userIds = body.userIds?.map(String::toUUID),
+                        message = body.message
+                    )
+                }
+
+                EventKind.EXHAUSTION -> {
+                    val body: EventBody.Exhaustion = json.decodeFromJsonElement(dto.body)
+                    Event.Exhaustion(
+                        userIds = body.userIds.map(String::toUUID)
+                    )
+                }
+
+                EventKind.PAYMENT_CHANGE -> {
+                    val body: EventBody.PaymentChange = json.decodeFromJsonElement(dto.body)
+                    Event.PaymentChange(message = body.message)
+                }
+
+                EventKind.TECHNICAL -> {
+                    val body: EventBody.Technical = json.decodeFromJsonElement(dto.body)
+                    Event.Technical(message = body.message)
+                }
+
+                EventKind.WARNING -> {
+                    val body: EventBody.Warning = json.decodeFromJsonElement(dto.body)
+                    Event.Warning(userIds = body.userIds.map(String::toUUID), message = body.message)
+                }
+
+                EventKind.FEATURE -> {
+                    val body: EventBody.Feature = json.decodeFromJsonElement(dto.body)
+                    Event.Feature(message = body.message)
+                }
+            }
+
+            handleEvent(event)
+        }
     }
 
-    suspend fun emit(event: String) {
-        logger?.debug("[EventManager]: emit: $event")
-        eventSharedFlow.emit(event)
+    private suspend inline fun <reified T : BotEvent> sendEvent(event: SocketEvent<T>, withDelay: Boolean = true) {
+        val stringEvent = json.encodeToString(event)
+        session?.send(stringEvent)
+        if (withDelay) {
+            delay(1.seconds)
+        }
+    }
+
+    companion object {
+        private const val TAG = "EVENT MANAGER"
     }
 }

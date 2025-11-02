@@ -7,11 +7,15 @@ import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import java.util.UUID
+import io.ktor.util.logging.*
+import org.jetbrains.exposed.dao.id.EntityID
+import org.jetbrains.exposed.sql.Column
+import org.jetbrains.exposed.sql.statements.UpdateBuilder
+import java.util.*
 
 suspend inline fun <reified T> RoutingContext.respondSuccess(
     status: HttpStatusCode = HttpStatusCode.OK,
-    noinline response: () -> T
+    noinline response: () -> T,
 ) = respondSuccess(
     call = call,
     status = status,
@@ -19,18 +23,22 @@ suspend inline fun <reified T> RoutingContext.respondSuccess(
 )
 
 suspend fun RoutingContext.respondError(
-    status: HttpStatusCode = HttpStatusCode.OK, error: () -> ApiError
+    status: HttpStatusCode = HttpStatusCode.OK,
+    error: () -> String,
 ) {
     call.respondError(
         status = status,
-        error = error
+        error = ApiError(
+            code = status.value,
+            message = error()
+        )
     )
 }
 
 suspend inline fun <reified T> respondSuccess(
     call: ApplicationCall,
     status: HttpStatusCode = HttpStatusCode.OK,
-    response: () -> T
+    response: () -> T,
 ) {
     respond(
         call = call,
@@ -41,7 +49,7 @@ suspend inline fun <reified T> respondSuccess(
 
 suspend fun ApplicationCall.respondError(
     status: HttpStatusCode = HttpStatusCode.OK,
-    error: () -> ApiError
+    error: () -> ApiError,
 ) {
     respond(
         call = this,
@@ -52,7 +60,7 @@ suspend fun ApplicationCall.respondError(
 
 suspend fun ApplicationCall.respondError(
     status: HttpStatusCode = HttpStatusCode.OK,
-    error: ApiError
+    error: ApiError,
 ) {
     respond(
         call = this,
@@ -64,7 +72,7 @@ suspend fun ApplicationCall.respondError(
 suspend inline fun <reified T : Any> respond(
     call: ApplicationCall,
     status: HttpStatusCode = HttpStatusCode.OK,
-    message: T
+    message: T,
 ) {
     call.respond(
         status = status,
@@ -87,10 +95,63 @@ fun <T> MutableList<T>.addIf(element: T, condition: () -> Boolean) {
     if (condition.invoke()) add(element)
 }
 
-fun String.toUUID(): UUID = kotlin.runCatching {
+fun String.toUUIDOrNull(): UUID? = kotlin.runCatching {
     UUID.fromString(this)
-}.getOrNull() ?: throw InvalidIdException("id is not proper UUID ($this)")
+}.getOrNull()
+
+fun String.toUUID(): UUID = toUUIDOrNull() ?: throw InvalidIdException("id is not proper UUID ($this)")
 
 fun String.asLong(): Long = kotlin.runCatching {
     toLong()
 }.getOrNull() ?: throw InvalidIdException("id is not proper Long ($this)")
+
+@JvmName("setIfExists")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfExists(column: Column<S>, value: Field<S>) {
+    if (value.exists()) {
+        this[column] = value.valueNotNull()
+    }
+}
+
+@JvmName("setIfExistsNullableValue")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfExists(column: Column<S?>, value: Field<S>) {
+    if (value.exists()) {
+        this[column] = value.value()
+    }
+}
+
+@JvmName("setIfNotNullValue")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfNotNull(column: Column<S>, value: S?) {
+    if (value != null) {
+        this[column] = value
+    }
+}
+
+@JvmName("setIfNotNullNullableValue")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfNotNull(column: Column<S?>, value: S?) {
+    if (value != null) {
+        this[column] = value
+    }
+}
+
+@JvmName("setIfNotNullEntityIDValue")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfNotNull(column: Column<EntityID<S>>, value: S?) {
+    if (value != null) {
+        this[column] = value
+    }
+}
+
+fun Logger.debugTag(tag: String, message: String) {
+    this.debug("[$tag]: $message")
+}
+
+fun Logger.debugTag(tag: String, message: String, vararg arguments: Any?) {
+    this.debug("[$tag]: $message", *arguments)
+}
+
+fun Logger.errorTag(tag: String, message: String) {
+    this.error("[$tag]: ERROR: $message")
+}
+
+fun Logger.errorTag(tag: String, message: String, vararg arguments: Any?) {
+    this.error("[$tag]: ERROR: $message", *arguments)
+}

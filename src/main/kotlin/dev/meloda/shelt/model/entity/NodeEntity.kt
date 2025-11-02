@@ -1,0 +1,51 @@
+package dev.meloda.shelt.model.entity
+
+import dev.meloda.shelt.model.NodeLocation
+import dev.meloda.shelt.model.NodeStatus
+import dev.meloda.shelt.model.domain.Node
+import kotlinx.datetime.Instant
+import java.util.*
+
+data class NodeEntity(
+    val id: UUID,
+    val name: String,
+    val innerName: String,
+    val ip: String,
+    val apiPort: Int,
+    val port: Int,
+    val url: String,
+    val location: NodeLocation,
+    val status: NodeStatus,
+    val createdAt: Instant,
+    val updatedAt: Instant?,
+    val realityDest: String,
+    val realityServerNames: String,
+    val realityPrivateKey: String,
+    val realityPublicKey: String,
+    val realityShortIds: String,
+    val flow: String,
+    val download: Long,
+    val upload: Long,
+) {
+    fun mapToDomain(): Node = Node(
+        id = id,
+        name = name,
+        innerName = innerName,
+        ip = ip,
+        apiPort = apiPort,
+        port = port,
+        url = url,
+        location = location,
+        status = status,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        realityDest = realityDest,
+        realityServerNames = realityServerNames,
+        realityPrivateKey = realityPrivateKey,
+        realityPublicKey = realityPublicKey,
+        realityShortIds = realityShortIds,
+        flow = flow,
+        download = download,
+        upload = upload
+    )
+}

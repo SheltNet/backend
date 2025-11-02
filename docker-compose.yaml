@@ -1,0 +1,60 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: shelt-backend:latest
+    container_name: shelt-backend
+    env_file:
+      - .env
+    environment:
+      - TZ=Europe/Moscow
+      - HTTP_PORT=${HTTP_PORT:-8080}
+      - HOST=${HOST:-0.0.0.0}
+      - DATABASE_TYPE=${DATABASE_TYPE:-POSTGRES}
+      - POSTGRES_URL=${POSTGRES_URL:-db:5432}
+      - POSTGRES_DB=${POSTGRES_DB:-shelt}
+      - POSTGRES_USER=${POSTGRES_USER:-shelt}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-shelt}
+
+      - API_KEY=${API_KEY:-changeme}
+      - ENABLE_EVENTS=${ENABLE_EVENTS:-false}
+      - ENABLE_STATS=${ENABLE_STATS:-true}
+      - ENABLE_AUTO_DEPLOY=${ENABLE_AUTO_DEPLOY:-false}
+      - NODE_BEARER=${NODE_BEARER:-changeme}
+      - NODE_DEPLOY_TIMEOUT=${NODE_DEPLOY_TIMEOUT:-5000}
+      - PROFILE_TITLE=${PROFILE_TITLE:-Title}
+      - PROFILE_UPDATE_INTERVAL=${PROFILE_UPDATE_INTERVAL:-1}
+      - MAIN_BOT_USERNAME=${MAIN_BOT_USERNAME:-your_bot_name}
+    volumes:
+      - ./backend/config:/config
+      - ./backend/data:/data
+    ports:
+      - "${HTTP_PORT:-8080}:${HTTP_PORT:-8080}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:${HTTP_PORT:-8080}/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    container_name: shelt-db
+    environment:
+      - TZ=Europe/Moscow
+      - POSTGRES_DB=${POSTGRES_DB:-shelt}
+      - POSTGRES_USER=${POSTGRES_USER:-shelt}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-shelt}
+    volumes:
+      - ./backend/data/db/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shelt} -d ${POSTGRES_DB:-shelt}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped

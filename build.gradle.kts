@@ -24,8 +24,10 @@ repositories {
 kotlin {
     compilerOptions {
         if (System.getProperty("idea.active") == "true") {
-            freeCompilerArgs = listOf("-Xdebug")
+            freeCompilerArgs.addAll(listOf("-Xdebug"))
         }
+
+        freeCompilerArgs.addAll(listOf("-Xcontext-parameters"))
     }
 }
 
@@ -40,6 +42,7 @@ dependencies {
     implementation(libs.h2)
     implementation(libs.exposed.core)
     implementation(libs.exposed.jdbc)
+    implementation(libs.exposed.kotlin.datetime)
     implementation(libs.sqlite.jdbc)
 
     implementation(libs.khealth)
@@ -50,6 +53,8 @@ dependencies {
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.websockets)
     implementation(libs.ktor.server.auto.head.response)
+    implementation(libs.ktor.server.conditional.headers)
+    implementation(libs.ktor.server.caching.headers)
     implementation(libs.ktor.server.cors)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.call.logging)

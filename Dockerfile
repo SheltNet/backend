@@ -1,25 +1,28 @@
-FROM gradle:8.6.0-jdk21 AS cache-deps
-WORKDIR /home/gradle/app
-
-COPY gradlew .
-COPY gradle gradle
-COPY build.gradle.kts settings.gradle.kts gradle.properties ./
-
-RUN ./gradlew dependencies --no-daemon || true
-
-FROM gradle:8.6.0-jdk21 AS build
-WORKDIR /home/gradle/app
-
-COPY --from=cache-deps /home/gradle/.gradle /home/gradle/.gradle
-
+# ---------- build ----------
+FROM gradle:8.14-jdk21-alpine AS build
+WORKDIR /src
 COPY . .
+# gradle cache
+RUN --mount=type=cache,target=/root/.gradle \
+    ( ./gradlew --no-daemon shadowJar || ./gradlew --no-daemon build -x test )
 
-RUN ./gradlew buildFatJar --no-daemon
+# search any assembled jar (prioritizing fat/ALL) and place it in /src/out/app.jar
+RUN set -eux; \
+    mkdir -p /src/out; \
+    JAR="$(find . -type f \
+        \( -path '*/build/libs/*-all.jar' -o -path '*/build/libs/*-shadow.jar' -o -path '*/build/libs/*-fat.jar' -o -path '*/build/libs/*.jar' \) \
+        | head -n1)"; \
+    [ -n "$JAR" ]; \
+    cp "$JAR" /src/out/app.jar
 
-FROM amazoncorretto:21 AS runtime
+# ---------- runtime ----------
+FROM eclipse-temurin:21-jre-alpine AS runtime
+
+ENV HTTP_PORT=8080
+
 WORKDIR /app
+# copy the assembled jar from the build stage
+COPY --from=build /src/out/app.jar /app/app.jar
 
-COPY --from=build /home/gradle/app/build/libs/*.jar app.jar
-
-EXPOSE 8080
+EXPOSE $HTTP_PORT
 ENTRYPOINT ["java", "-jar", "app.jar"]

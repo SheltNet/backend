@@ -2,170 +2,364 @@ package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.base.RouteValidation
-import dev.meloda.shelt.common.asLong
-import dev.meloda.shelt.common.respondSuccess
-import dev.meloda.shelt.common.toUUID
-import dev.meloda.shelt.exception.ItemNotFoundException
-import dev.meloda.shelt.model.UserState
-import dev.meloda.shelt.model.entity.UserEntity
-import dev.meloda.shelt.model.validation.UserValidationModel
-import dev.meloda.shelt.service.UserService
+import dev.meloda.shelt.common.*
+import dev.meloda.shelt.database.SubscriptionsTable
+import dev.meloda.shelt.database.UserNodesTable
+import dev.meloda.shelt.model.domain.User
+import dev.meloda.shelt.model.dto.UserAttachDetachResponse
+import dev.meloda.shelt.model.dto.user.*
+import dev.meloda.shelt.model.entity.*
+import dev.meloda.shelt.repository.*
+import dev.meloda.shelt.utils.Utils.sha256
 import dev.meloda.shelt.validator.UserValidator
 import io.ktor.http.*
-import io.ktor.server.auth.*
+import io.ktor.server.plugins.*
 import io.ktor.server.request.*
 import io.ktor.server.routing.*
-import kotlinx.serialization.Serializable
+import io.ktor.server.util.*
+import kotlinx.datetime.Clock
+import org.jetbrains.exposed.sql.batchInsert
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import java.util.*
+import kotlin.time.Duration.Companion.days
 
 class UserController(
-    private val service: UserService,
-    private val validator: UserValidator,
-) : Controller() {
+    validator: UserValidator,
+    private val userRepository: UserRepository,
+    private val inviteRepository: InviteRepository,
+    private val nodeRepository: NodeRepository,
+    private val nodeDeployManager: NodeDeployManager,
+    private val subscriptionsRepository: SubscriptionsRepository,
+    private val userNodesRepository: UserNodesRepository,
+    private val userStatusManager: UserStatusManager
+) : Controller {
 
-    override var validation: RouteValidation? = {
-        validate<CreateUser> { body ->
-            validator.validate(
-                UserValidationModel(
-                    id = body.id,
-                    token = body.token,
-                    state = body.state
-                )
-            )
+    override val basePath: String = "/users"
+    override var validation: RouteValidation? = validator.setup()
+
+    override fun Route.applyRoutes() {
+        installValidation()
+
+        get {
+            val users = userRepository.getAll()
+                .asSequence()
+                .map(UserEntity::mapToDomain)
+                .map(User::mapToDto)
+                .toList()
+
+            respondSuccess { users }
+        }
+        get("tgId/{tgId}") {
+            val telegramId = call.parameters.getOrFail("tgId").asLong()
+            val user = userRepository.getByTelegramId(telegramId)?.mapToDomain()?.mapToDto()
+            respondSuccess { user }
+        }
+        post {
+            val body = call.receive<CreateUserDto>()
+            val id = userRepository.insert(body.mapToEntity()).toString()
+            respondSuccess(HttpStatusCode.Created) { id }
+        }
+        route("batch") {
+            post {
+                val bodies = call.receive<List<CreateUserDto>>()
+                val ids = userRepository.insertAll(bodies.map(CreateUserDto::mapToEntity)).map(UUID::toString)
+                respondSuccess(HttpStatusCode.Created) { ids }
+            }
+            post("import") {
+                val body = call.receive<BatchImportUserDto>()
+                val ids = userRepository.insertFull(body.users.map(UserDto::mapToEntity)).map(UUID::toString)
+                respondSuccess(HttpStatusCode.Created) { ids }
+            }
         }
 
-        validate<List<CreateUser>> { bodies ->
-            validator.validateAll(
-                bodies.map { body ->
-                    UserValidationModel(
-                        id = body.id,
-                        token = body.token,
-                        state = body.state
+        post("register") {
+            val body = call.receive<RegisterUserDto>()
+
+            val inviteSha256 = body.inviteToken.sha256()
+            val currentInvite = inviteRepository.getBySha256(inviteSha256)
+            val currentUser = userRepository.getByTelegramId(body.tgId)
+
+            when {
+                currentInvite == null -> {
+                    throw NotFoundException("Invite token not found")
+                }
+
+                currentUser != null -> {
+                    respondSuccess { UserCreatedResponse(userId = currentUser.id.toString()) }
+                }
+
+                currentInvite.usedAt != null -> {
+                    inviteRepository.update(
+                        id = currentInvite.id,
+                        entity = UpdateInviteEntity(attempts = currentInvite.attempts + 1)
                     )
+                    respondError(HttpStatusCode.Conflict) { "Invite already claimed" }
                 }
-            )
-        }
 
-        validate<UpdateUser> { body ->
-            validator.validate(
-                UserValidationModel(
-                    id = null,
-                    token = body.token,
-                    state = body.state
-                )
-            )
-        }
-    }
-
-    override fun Route.routes() {
-        authenticate {
-            route("/users") {
-                installValidation()
-
-                get {
-                    val users = service.getAll().map(UserEntity::asPresentation)
-                    respondSuccess { users }
+                currentInvite.expiredAt <= Clock.System.now() -> {
+                    inviteRepository.update(
+                        id = currentInvite.id,
+                        entity = UpdateInviteEntity(attempts = currentInvite.attempts + 1)
+                    )
+                    respondError(HttpStatusCode.Gone) { "Invite is expired" }
                 }
-                get("tgid/{tgid}") {
-                    val telegramId = call.parameters["tgid"]!!.asLong()
-                    val user = service.getByTelegramId(telegramId)?.asPresentation()
-                    respondSuccess { user }
-                }
-                post {
-                    val body = call.receive<CreateUser>()
-                    val id = service.insert(
-                        UserEntity(
-                            id = body.id?.toUUID() ?: UUID.randomUUID(),
-                            telegramId = body.telegramUserId,
-                            token = body.token,
-                            state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
-                            paymentDay = body.paymentDay ?: 15,
-                            notifyDays = body.notifyDays,
-                            showQrCode = body.showQrCode == true,
-                            price = body.price,
-                            additionalPaymentInfo = body.additionalPaymentInfo
+
+                else -> {
+                    val newUser = InsertUserEntity(
+                        telegramId = body.tgId,
+                        expiredAt = currentInvite.configDurationDays?.let { days ->
+                            Clock.System.now().plus(days.days)
+                        }?.toString(),
+                        totalTraffic = currentInvite.totalTraffic,
+                        title = currentInvite.title
+                    )
+                    val newUserId = userRepository.insert(newUser)
+                    val nodeIds = nodeRepository.getByInviteId(currentInvite.id).map(NodeEntity::id)
+
+                    newSuspendedTransaction {
+                        SubscriptionsTable.batchInsert(nodeIds) { nodeId ->
+                            this[SubscriptionsTable.userId] = newUserId
+                            this[SubscriptionsTable.nodeId] = nodeId
+                        }
+                        UserNodesTable.batchInsert(nodeIds) { nodeId ->
+                            this[UserNodesTable.userId] = newUserId
+                            this[UserNodesTable.nodeId] = nodeId
+                            this[UserNodesTable.uuid] = UUID.randomUUID()
+                            this[UserNodesTable.email] = "${newUserId}@$nodeId"
+                        }
+                    }
+
+                    inviteRepository.update(
+                        id = currentInvite.id,
+                        entity = UpdateInviteEntity(
+                            used = true,
+                            attempts = currentInvite.attempts + 1
                         )
-                    ).toString()
-                    respondSuccess(HttpStatusCode.Created) { id }
+                    )
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess(HttpStatusCode.Created) {
+                        UserCreatedResponse(newUserId.toString())
+                    }
                 }
-                post("batch") {
-                    val bodyList = call.receive<List<CreateUser>>()
-                    val ids = service.insertAll(
-                        bodyList.map { body ->
-                            UserEntity(
-                                id = body.id?.toUUID() ?: UUID.randomUUID(),
-                                telegramId = body.telegramUserId,
-                                token = body.token,
-                                state = body.state?.let(UserState::parse)?.value ?: UserState.TOKEN.value,
-                                paymentDay = body.paymentDay ?: 15,
-                                notifyDays = body.notifyDays,
-                                showQrCode = body.showQrCode == true,
-                                price = body.price,
-                                additionalPaymentInfo = body.additionalPaymentInfo
+            }
+        }
+
+        route("{id}") {
+            get {
+                val id = call.parameters.getOrFail("id").toUUID()
+                val current = userRepository.getById(id)?.mapToDomain()?.mapToDto()
+                respondSuccess { current }
+            }
+            delete {
+                val id = call.parameters.getOrFail("id").toUUID()
+                val isSuccess = userRepository.delete(id)
+                respondSuccess { isSuccess }
+            }
+            patch {
+                val id = call.parameters.getOrFail("id").toUUID()
+                val body = call.receive<UpdateUserDto>()
+                val isSuccess = userRepository.update(id, body.mapToEntity())
+
+                if (isSuccess && (body.expiredAt.exists()) || body.totalTraffic.exists()) {
+                    userStatusManager.syncUserStatusAsync()
+                }
+
+                respondSuccess { isSuccess }
+            }
+
+            post("status") {
+                val id = call.parameters.getOrFail("id").toUUID()
+                val body = call.receive<UserUpdateStatusDto>()
+                val isSuccess = userRepository.update(id, body.mapToEntity())
+                respondSuccess { isSuccess }
+
+                if (isSuccess) {
+                    userStatusManager.syncUserStatusAsync()
+                }
+            }
+
+            post("expiredAt") {
+                val id = call.parameters.getOrFail("id").toUUID()
+                val body = call.receive<UserUpdateExpiredAtDto>()
+                val isSuccess = userRepository.update(id, body.mapToEntity())
+                respondSuccess { isSuccess }
+
+                if (isSuccess) {
+                    userStatusManager.syncUserStatusAsync()
+                }
+            }
+
+            route("nodes") {
+                post {
+                    val userId = call.parameters.getOrFail("id").toUUID()
+                    val body = call.receive<UserAttachToNodesDto>()
+                    val nodeIds = body.nodeIds.map(String::toUUID)
+
+                    userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
+                    nodeIds.forEach { nodeId ->
+                        nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+                    }
+
+                    nodeIds.forEach { nodeId ->
+                        val userNodeEntry =
+                            userNodesRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+                        val subscriptionEntry =
+                            subscriptionsRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+
+                        if (userNodeEntry == null) {
+                            userNodesRepository.insert(
+                                InsertUserNodeEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
                             )
                         }
-                    ).map(UUID::toString)
-                    respondSuccess(HttpStatusCode.Created) { ids }
-                }
-                route("{id}") {
-                    get {
-                        val id = call.parameters["id"]!!.toUUID()
-                        val current = service.getById(id)
-                        respondSuccess { current }
+
+                        if (subscriptionEntry == null) {
+                            subscriptionsRepository.insert(
+                                InsertSubscriptionEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
+                            )
+                        }
                     }
-                    delete {
-                        val id = call.parameters["id"]!!.toUUID()
-                        service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
 
-                        val isSuccess = service.delete(id)
-                        respondSuccess { isSuccess }
-                    }
-                    patch {
-                        val id = call.parameters["id"]!!.toUUID()
-                        val current = service.getById(id) ?: throw ItemNotFoundException("User with id $id not found")
+                    nodeDeployManager.deployNodesAsync(nodeIds)
 
-                        val body = call.receive<UpdateUser>()
-
-                        // TODO: 15-Feb-25, Danil Nikolaev: improve nullable fields
-                        val new = current.copy(
-                            token = body.token ?: current.token,
-                            state = body.state ?: current.state,
-                            paymentDay = body.paymentDay ?: current.paymentDay,
-                            notifyDays = body.notifyDays ?: current.notifyDays,
-                            showQrCode = body.showQrCode ?: current.showQrCode,
-                            price = body.price ?: current.price,
-                            additionalPaymentInfo = body.additionalPaymentInfo ?: current.additionalPaymentInfo
+                    respondSuccess {
+                        UserAttachDetachResponse(
+                            userId = userId.toString(),
+                            nodeIds = nodeIds.map(UUID::toString)
                         )
+                    }
+                }
 
-                        val isSuccess = service.update(id, new)
-                        respondSuccess { isSuccess }
+                delete {
+                    val userId = call.parameters.getOrFail("id").toUUID()
+                    val body = call.receive<UserDetachFromNodesDto>()
+                    val nodeIds = body.nodeIds.map(String::toUUID)
+
+                    userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
+                    nodeIds.forEach { nodeId ->
+                        nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+                    }
+
+                    nodeIds.forEach { nodeId ->
+                        val userNodeEntry =
+                            userNodesRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+                        val subscriptionEntry =
+                            subscriptionsRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+
+                        if (userNodeEntry != null) {
+                            userNodesRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                        }
+
+                        if (subscriptionEntry != null) {
+                            subscriptionsRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                        }
+                    }
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess {
+                        UserAttachDetachResponse(
+                            userId = userId.toString(),
+                            nodeIds = nodeIds.map(UUID::toString)
+                        )
+                    }
+                }
+            }
+
+            route("node/{nodeId}") {
+                post {
+                    val userId = call.parameters.getOrFail("id").toUUID()
+                    val nodeId = call.parameters.getOrFail("nodeId").toUUID()
+
+                    userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
+                    nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+
+                    val userNodeEntry = userNodesRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+                    val subscriptionEntry = subscriptionsRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+
+                    if (userNodeEntry != null && subscriptionEntry != null) {
+                        respondSuccess {
+                            UserAttachDetachResponse(
+                                userId = userId.toString(),
+                                nodeIds = listOf(nodeId.toString())
+                            )
+                        }
+                        return@post
+                    }
+
+                    if (userNodeEntry == null) {
+                        userNodesRepository.insert(
+                            InsertUserNodeEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+                        )
+                    }
+
+                    if (subscriptionEntry == null) {
+                        subscriptionsRepository.insert(
+                            InsertSubscriptionEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+                        )
+                    }
+
+                    nodeDeployManager.deployNodesAsync(listOf(nodeId))
+
+                    respondSuccess {
+                        UserAttachDetachResponse(
+                            userId = userId.toString(),
+                            nodeIds = listOf(nodeId.toString())
+                        )
+                    }
+                }
+
+                delete {
+                    val userId = call.parameters.getOrFail("id").toUUID()
+                    val nodeId = call.parameters.getOrFail("nodeId").toUUID()
+
+                    userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
+                    nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+
+                    val userNodeEntry = userNodesRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+                    val subscriptionEntry = subscriptionsRepository.getByUserAndNode(userId = userId, nodeId = nodeId)
+
+                    if (userNodeEntry == null && subscriptionEntry == null) {
+                        respondSuccess {
+                            UserAttachDetachResponse(
+                                userId = userId.toString(),
+                                nodeIds = listOf(nodeId.toString())
+                            )
+                        }
+                        return@delete
+                    }
+
+                    if (userNodeEntry != null) {
+                        userNodesRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                    }
+
+                    if (subscriptionEntry != null) {
+                        subscriptionsRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                    }
+
+                    nodeDeployManager.deployNodesAsync(listOf(nodeId))
+
+                    respondSuccess {
+                        UserAttachDetachResponse(
+                            userId = userId.toString(),
+                            nodeIds = listOf(nodeId.toString())
+                        )
                     }
                 }
             }
         }
     }
 }
-
-@Serializable
-private data class CreateUser(
-    val id: String? = null,
-    val telegramUserId: Long,
-    val token: String,
-    val state: Int? = null,
-    val paymentDay: Int? = null,
-    val notifyDays: String? = null,
-    val showQrCode: Boolean? = true,
-    val price: Int? = null,
-    val additionalPaymentInfo: String? = null,
-)
-
-@Serializable
-private data class UpdateUser(
-    val token: String? = null,
-    val state: Int? = null,
-    val paymentDay: Int? = null,
-    val notifyDays: String? = null,
-    val showQrCode: Boolean? = null,
-    val price: Int? = null,
-    val additionalPaymentInfo: String? = null,
-)

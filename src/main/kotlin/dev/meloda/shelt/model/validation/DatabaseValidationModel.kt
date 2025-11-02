@@ -1,8 +1,7 @@
 package dev.meloda.shelt.model.validation
 
 data class DatabaseValidationModel(
-    val servers: List<ServerValidationModel>?,
-    val tokens: List<TokenValidationModel>?,
+    val invites: List<InviteValidationModel>?,
+    val nodes: List<NodeValidationModel>?,
     val users: List<UserValidationModel>?,
-    val subscriptions: List<SubscriptionValidationModel>?,
 )

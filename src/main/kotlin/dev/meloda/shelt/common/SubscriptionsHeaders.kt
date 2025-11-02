@@ -1,0 +1,18 @@
+package dev.meloda.shelt.common
+
+object XrayHeaders {
+    val ProfileTitle = "profile-title"
+    val ProfileUpdateInterval = "profile-update-interval"
+    val SubscriptionUserInfo = "subscription-userinfo"
+    val SupportUrl = "support-url"
+    val ProfileWebPageUrl = "profile-web-page-url"
+    val SubscriptionRefillDate = "subscription-refill-date"
+}
+
+object FlClashXHeaders {
+    val ServiceName = "flclashx-servicename"
+    val DenyWidgets = "flclashx-denywidgets"
+    val Custom = "flclashx-custom"
+    val View = "flclashx-view"
+    val Widgets = "flclashx-widgets"
+}

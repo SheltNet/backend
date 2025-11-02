@@ -1,3 +1,5 @@
 package dev.meloda.shelt.exception
 
-data class InvalidIdException(override val message: String) : IllegalArgumentException(message)
+import io.ktor.server.plugins.*
+
+data class InvalidIdException(override val message: String) : BadRequestException(message)

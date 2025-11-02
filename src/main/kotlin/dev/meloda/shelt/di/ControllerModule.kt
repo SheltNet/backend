@@ -5,10 +5,10 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val controllerModule = module {
-    singleOf(::XUIController)
-    singleOf(::ServerController)
     singleOf(::UserController)
-    singleOf(::SubscriptionController)
-    singleOf(::TokenController)
+    singleOf(::InviteController)
     singleOf(::DatabaseController)
+    singleOf(::NodeController)
+    singleOf(::SubscriptionController)
+    singleOf(::EventController)
 }

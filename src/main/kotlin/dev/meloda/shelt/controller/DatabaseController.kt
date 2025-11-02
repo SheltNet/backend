@@ -3,133 +3,120 @@ package dev.meloda.shelt.controller
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
-import dev.meloda.shelt.model.Server
-import dev.meloda.shelt.model.Subscription
-import dev.meloda.shelt.model.Token
-import dev.meloda.shelt.model.User
-import dev.meloda.shelt.model.entity.ServerEntity
-import dev.meloda.shelt.model.entity.SubscriptionEntity
-import dev.meloda.shelt.model.entity.TokenEntity
-import dev.meloda.shelt.model.entity.UserEntity
-import dev.meloda.shelt.model.validation.*
-import dev.meloda.shelt.service.ServerService
-import dev.meloda.shelt.service.SubscriptionService
-import dev.meloda.shelt.service.TokenService
-import dev.meloda.shelt.service.UserService
+import dev.meloda.shelt.model.domain.*
+import dev.meloda.shelt.model.dto.*
+import dev.meloda.shelt.model.dto.user.UserDto
+import dev.meloda.shelt.model.entity.*
+import dev.meloda.shelt.repository.*
 import dev.meloda.shelt.validator.DatabaseValidator
-import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.async
-import kotlinx.serialization.Serializable
+import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 
 class DatabaseController(
-    private val validator: DatabaseValidator,
-    private val serverService: ServerService,
-    private val tokenService: TokenService,
-    private val userService: UserService,
-    private val subscriptionService: SubscriptionService,
-) : Controller() {
+    validator: DatabaseValidator,
+    private val inviteRepository: InviteRepository,
+    private val userRepository: UserRepository,
+    private val nodeRepository: NodeRepository,
+    private val subscriptionsRepository: SubscriptionsRepository,
+    private val userNodesRepository: UserNodesRepository,
+    private val inviteNodeRepository: InviteNodeRepository,
+) : Controller {
 
-    override var validation: RouteValidation? = {
-        validate<ImportModel> { model ->
-            validator.validate(
-                DatabaseValidationModel(
-                    servers = model.servers?.map { body ->
-                        ServerValidationModel(
-                            id = body.id,
-                            locationIndex = body.locationIndex,
-                            url = body.url,
-                            name = body.name,
-                            port = body.port,
-                            path = body.path,
-                            subsPath = body.subsPath,
-                            subsPort = body.subsPort,
-                            cookie = body.cookie
-                        )
-                    },
-                    tokens = model.tokens?.map { body ->
-                        TokenValidationModel(
-                            id = body.id,
-                            token = body.token
-                        )
-                    },
-                    users = model.users?.map { body ->
-                        UserValidationModel(
-                            id = body.id,
-                            token = body.token,
-                            state = body.state
-                        )
-                    },
-                    subscriptions = model.subscriptions?.map { body ->
-                        SubscriptionValidationModel(
-                            id = body.id,
-                            userToken = body.userId,
-                            subscription = body.subscription
-                        )
-                    }
+    override val basePath: String = "/db"
+    override var validation: RouteValidation? = validator.setup()
+
+    override fun Route.applyRoutes() {
+        installValidation()
+
+        get {
+            with(call) {
+                val invites = async {
+                    inviteRepository.getAll()
+                        .asSequence()
+                        .map(InviteEntity::mapToDomain)
+                        .map(Invite::mapToDto)
+                        .toList()
+                }.await()
+
+                val nodes = async {
+                    nodeRepository.getAll()
+                        .asSequence()
+                        .map(NodeEntity::mapToDomain)
+                        .map(Node::mapToDto)
+                        .toList()
+                }.await()
+
+                val users = async {
+                    userRepository.getAll()
+                        .asSequence()
+                        .map(UserEntity::mapToDomain)
+                        .map(User::mapToDto)
+                        .toList()
+                }.await()
+
+                val subscriptions = async {
+                    subscriptionsRepository.getAll()
+                        .asSequence()
+                        .map(SubscriptionEntity::mapToDomain)
+                        .map(Subscription::mapToDto)
+                        .toList()
+                }.await()
+
+                val userNode = async {
+                    userNodesRepository.getAll()
+                        .asSequence()
+                        .map(UserNodeEntity::mapToDomain)
+                        .map(UserNode::mapToDto)
+                        .toList()
+                }.await()
+
+                val inviteNodes = async {
+                    inviteNodeRepository.getAll()
+                        .asSequence()
+                        .map(InviteNodeEntity::mapToDomain)
+                        .map(InviteNode::mapToDto)
+                        .toList()
+                }.await()
+
+                call.respond(
+                    ExportModel(
+                        nodes = nodes,
+                        invites = invites,
+                        users = users,
+                        subscriptions = subscriptions,
+                        userNodeCredentials = userNode,
+                        inviteNodes = inviteNodes
+                    )
                 )
-            )
-        }
-    }
-
-    override fun Route.routes() {
-        authenticate {
-            route("/db") {
-                installValidation()
-
-                get {
-                    with(call) {
-                        val servers = async { serverService.getAll() }.await()
-                        val tokens = async { tokenService.getAll() }.await()
-                        val users = async { userService.getAll() }.await()
-                        val subscriptions = async { subscriptionService.getAll() }.await()
-
-                        call.respond(
-                            ExportModel(
-                                servers = servers.map(ServerEntity::asPresentation),
-                                tokens = tokens.map(TokenEntity::asPresentation),
-                                users = users.map(UserEntity::asPresentation),
-                                subscriptions = subscriptions.map(SubscriptionEntity::asPresentation)
-                            )
-                        )
-                    }
-                }
-                post {
-                    val body = call.receive<ImportModel>()
-                    body.servers?.let { servers -> serverService.insertAll(servers.map(Server::asEntity)) }
-                    body.tokens?.let { tokens -> tokenService.insertAll(tokens.map(Token::asEntity)) }
-                    body.users?.let { users -> userService.insertAll(users.map(User::asEntity)) }
-                    body.subscriptions?.let { subscriptions -> subscriptionService.insertAll(subscriptions.map(Subscription::asEntity)) }
-
-                    respondSuccess { true }
-                }
-                delete {
-                    subscriptionService.deleteAll()
-                    userService.deleteAll()
-                    tokenService.deleteAll()
-                    serverService.deleteAll()
-
-                    respondSuccess { true }
-                }
             }
+        }
+
+        post {
+            val body = call.receive<ImportModel>()
+
+            inviteRepository.insertFull(body.invites.map(InviteDto::mapToEntity))
+            userRepository.insertFull(body.users.map(UserDto::mapToEntity))
+            nodeRepository.insertFull(body.nodes.map(NodeDto::mapToEntity))
+            subscriptionsRepository.insertFull(body.subscriptions.map(SubscriptionDto::mapToEntity))
+            userNodesRepository.insertFull(body.userNodeCredentials.map(UserNodeDto::mapToEntity))
+            inviteNodeRepository.insertFull(body.inviteNodes.map(InviteNodeDto::mapToEntity))
+
+            respondSuccess { true }
+        }
+        delete {
+            newSuspendedTransaction {
+                inviteNodeRepository.deleteAll()
+                userNodesRepository.deleteAll()
+                subscriptionsRepository.deleteAll()
+                inviteRepository.deleteAll()
+                nodeRepository.deleteAll()
+                userRepository.deleteAll()
+            }
+
+            respondSuccess { true }
         }
     }
 }
-
-@Serializable
-private data class ExportModel(
-    val servers: List<Server>,
-    val tokens: List<Token>,
-    val users: List<User>,
-    val subscriptions: List<Subscription>,
-)
-
-@Serializable
-private data class ImportModel(
-    val servers: List<Server>? = null,
-    val tokens: List<Token>? = null,
-    val users: List<User>? = null,
-    val subscriptions: List<Subscription>? = null,
-)

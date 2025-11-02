@@ -1,17 +1,19 @@
 package dev.meloda.shelt.model.entity
 
-import dev.meloda.shelt.model.Subscription
+import dev.meloda.shelt.model.domain.Subscription
+import kotlinx.datetime.Instant
 import java.util.*
 
 data class SubscriptionEntity(
     val id: UUID,
     val userId: UUID,
-    val subscription: String
+    val nodeId: UUID,
+    val createdAt: Instant,
 ) {
-
-    fun asPresentation(): Subscription = Subscription(
-        id = id.toString(),
-        userId = userId.toString(),
-        subscription = subscription
+    fun mapToDomain(): Subscription = Subscription(
+        id = id,
+        userId = userId,
+        nodeId = nodeId,
+        createdAt = createdAt
     )
 }

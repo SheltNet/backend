@@ -1,13 +1,15 @@
 package dev.meloda.shelt.di
 
-import dev.meloda.shelt.validator.*
+import dev.meloda.shelt.validator.DatabaseValidator
+import dev.meloda.shelt.validator.InviteValidator
+import dev.meloda.shelt.validator.NodeValidator
+import dev.meloda.shelt.validator.UserValidator
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val validatorModule = module {
-    singleOf(::TokenValidator)
+    singleOf(::InviteValidator)
+    singleOf(::NodeValidator)
     singleOf(::UserValidator)
-    singleOf(::ServerValidator)
-    singleOf(::SubscriptionValidator)
     singleOf(::DatabaseValidator)
 }

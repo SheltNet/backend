@@ -23,4 +23,6 @@ abstract class Validator<T> {
                 }.let(ValidationResult::Invalid)
         }
     }
+
+    open fun setup(): RequestValidationConfig.() -> Unit = {}
 }

@@ -8,13 +8,15 @@ import kotlinx.serialization.json.Json
 
 fun Application.configureContentNegotiation() {
     install(ContentNegotiation) {
-        json(Json {
-            prettyPrint = true
-            isLenient = true
-            ignoreUnknownKeys = true
+        json(
+            Json {
+                prettyPrint = true
+                isLenient = true
+                ignoreUnknownKeys = true
 
-            @OptIn(ExperimentalSerializationApi::class)
-            allowTrailingComma = true
-        })
+                @OptIn(ExperimentalSerializationApi::class)
+                allowTrailingComma = true
+            }
+        )
     }
 }

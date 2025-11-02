@@ -1,8 +1,9 @@
 package dev.meloda.shelt.plugin
 
 import dev.meloda.shelt.common.respondError
+import dev.meloda.shelt.exception.ForbiddenException
 import dev.meloda.shelt.exception.InvalidIdException
-import dev.meloda.shelt.exception.ItemNotFoundException
+import dev.meloda.shelt.logger
 import dev.meloda.shelt.model.ApiError
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -36,7 +37,7 @@ fun Application.configureStatusPages() {
         }
 
         exception<InvalidIdException> { call, cause ->
-            cause.printStackTrace()
+            logger.error("InvalidIdException: {}", cause.stackTraceToString())
 
             val status = HttpStatusCode.BadRequest
 
@@ -50,7 +51,7 @@ fun Application.configureStatusPages() {
         }
 
         exception<RequestValidationException> { call, cause ->
-            cause.printStackTrace()
+            logger.error("RequestValidationException: {}", cause.stackTraceToString())
 
             val status = HttpStatusCode.BadRequest
             call.respondError(
@@ -63,7 +64,7 @@ fun Application.configureStatusPages() {
         }
 
         exception<BadRequestException> { call, cause ->
-            cause.printStackTrace()
+            logger.error("BadRequestException: {}", cause.stackTraceToString())
 
             val status = HttpStatusCode.BadRequest
 
@@ -93,10 +94,23 @@ fun Application.configureStatusPages() {
             )
         }
 
-        exception<ItemNotFoundException> { call, cause ->
-            cause.printStackTrace()
+        exception<NotFoundException> { call, cause ->
+            logger.error("NotFoundException: {}", cause.stackTraceToString())
 
             val status = HttpStatusCode.NotFound
+            call.respondError(
+                status = status,
+                error = ApiError(
+                    code = status.value,
+                    message = cause.message.orEmpty()
+                )
+            )
+        }
+
+        exception<ForbiddenException> { call, cause ->
+            logger.error("ForbiddenException: {}", cause.stackTraceToString())
+
+            val status = HttpStatusCode.Forbidden
             call.respondError(
                 status = status,
                 error = ApiError(
@@ -107,7 +121,8 @@ fun Application.configureStatusPages() {
         }
 
         exception<Throwable> { call, cause ->
-            cause.printStackTrace()
+            logger.error("Unknown exception thrown: {}", cause.stackTraceToString())
+
             call.respondError(
                 status = HttpStatusCode.InternalServerError,
                 error = ApiError(

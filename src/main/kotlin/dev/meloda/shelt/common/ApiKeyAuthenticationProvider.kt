@@ -2,14 +2,15 @@ package dev.meloda.shelt.common
 
 import dev.meloda.shelt.common.ApiKeyAuthenticationProvider.Config
 import dev.meloda.shelt.config.Environment
+import dev.meloda.shelt.exception.ForbiddenException
 import io.ktor.server.auth.*
 
 class ApiKeyAuthenticationProvider internal constructor(config: Config = Config()) : AuthenticationProvider(config) {
 
     override suspend fun onAuthenticate(context: AuthenticationContext) {
         val headers = context.call.request.headers
-        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != Environment.API_KEY) {
-            throw IllegalArgumentException("Wrong api key. F off")
+        if (!headers.contains(HEADER_TAG) || headers[HEADER_TAG] != Environment.apiKey) {
+            throw ForbiddenException("Wrong api key. F off")
         }
     }
 

@@ -1,21 +1,20 @@
 package dev.meloda.shelt.config
 
-import dev.meloda.shelt.common.getEnvOrElse
 import dev.meloda.shelt.common.getEnvOrNull
+import dev.meloda.shelt.utils.Utils
 import io.ktor.server.application.*
 import java.io.File
 import java.util.*
 
 object Environment {
 
-    // TODO: 26.12.2024, Danil Nikolaev: improve
-    val IS_IN_DOCKER = getEnvOrElse("IS_DOCKER") { "false" }.toBooleanStrict()
-    val PROJECT_FOLDER: String = if (IS_IN_DOCKER) "" else System.getProperty("user.dir")
-    val CONFIG_FOLDER: String = "$PROJECT_FOLDER/config"
-    val DATA_FOLDER: String = "$PROJECT_FOLDER/data"
+    val isInDocker = Utils.isRunningInDocker()
+    val projectFolder: String = if (isInDocker) "" else System.getProperty("user.dir")
+    val configFolder: String = "$projectFolder/config"
+    val dataFolder: String = "$projectFolder/data"
 
     private val properties: Properties? by lazy {
-        val configPropertiesFile = File("$CONFIG_FOLDER/config.properties")
+        val configPropertiesFile = File("$configFolder/config.properties")
         if (configPropertiesFile.exists()) {
             Properties().apply { load(configPropertiesFile.inputStream()) }
         } else {
@@ -23,80 +22,112 @@ object Environment {
         }
     }
 
-    val HOST: String by lazy {
-        val key = "HOST"
-        val defaultValue = "0.0.0.0"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val host: String by lazy {
+        get("HOST", "0.0.0.0")
     }
 
-    val PORT: Int by lazy {
-        val key = "PORT"
-        val defaultValue = 8080
-
-        properties?.getProperty(key)?.toIntOrNull() ?: getEnvOrNull(key)?.toIntOrNull() ?: defaultValue
+    val port: Int by lazy {
+        get("PORT", 8080)
     }
 
-    val DATABASE_TYPE: DatabaseType by lazy {
-        val key = "DATABASE_TYPE"
-        val defaultValue = DatabaseType.MEMORY.name
-
-        val value = properties
-            ?.getProperty(key)
-            ?: getEnvOrNull(key)
-            ?: defaultValue
-
-        DatabaseType.valueOf(value)
+    val enableStats: Boolean by lazy {
+        get("ENABLE_STATS", false)
     }
 
-    val POSTGRES_DB: String by lazy {
-        val key = "POSTGRES_DB"
-        val defaultValue = "postgres"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val enableAutoDeploy: Boolean by lazy {
+        get("ENABLE_AUTO_DEPLOY", false)
     }
 
-    val POSTGRES_URL: String by lazy {
-        val key = "POSTGRES_URL"
-        val defaultValue = "postgres:5432"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val enableEvents: Boolean by lazy {
+        get("ENABLE_EVENTS", false)
     }
 
-    val POSTGRES_USER: String by lazy {
-        val key = "POSTGRES_USER"
-        val defaultValue = "postgres"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val enablePaymentNotifier: Boolean by lazy {
+        get("ENABLE_EXPIRATION_NOTIFIER", false)
     }
 
-    val POSTGRES_PASSWORD: String by lazy {
-        val key = "POSTGRES_PASSWORD"
-        val defaultValue = "postgres"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val enableUserStatusManager: Boolean by lazy {
+        get("ENABLE_USER_STATUS_MANAGER", false)
     }
 
-    val PROFILE_TITLE: String? by lazy {
-        val key = "PROFILE_TITLE"
-
-        properties?.getProperty(key) ?: getEnvOrNull(key)
+    val databaseType: DatabaseType by lazy {
+        DatabaseType.valueOf(get("DATABASE_TYPE", DatabaseType.MEMORY.name))
     }
 
-    val PROFILE_UPDATE_INTERVAL: Int? by lazy {
-        val key = "PROFILE_UPDATE_INTERVAL"
-
-        properties?.getProperty(key)?.toIntOrNull() ?: getEnvOrNull(key)?.toIntOrNull()
+    val postgresDb: String by lazy {
+        get("POSTGRES_DB", "postgres")
     }
 
-    val API_KEY: String by lazy {
-        val key = "API_KEY"
-        val defaultValue = "xapikey"
+    val postgresUrl: String by lazy {
+        get("POSTGRES_URL", "postgres:5432")
+    }
 
-        properties?.getProperty(key) ?: getEnvOrNull(key) ?: defaultValue
+    val postgresUser: String by lazy {
+        get("POSTGRES_USER", "postgres")
+    }
+
+    val postgresPassword: String by lazy {
+        get("POSTGRES_PASSWORD", "postgres")
+    }
+
+    val profileTitle: String? by lazy {
+        get("PROFILE_TITLE")
+    }
+
+    val profileUpdateInterval: Int? by lazy {
+        get("PROFILE_UPDATE_INTERVAL")
+    }
+
+    val apiKey: String by lazy {
+        require("API_KEY")
+    }
+
+    val mainBotUsername: String by lazy {
+        require("MAIN_BOT_USERNAME")
+    }
+
+    val nodeBearer: String by lazy {
+        require("NODE_BEARER")
+    }
+
+    val nodeDeployTimeout: Long by lazy {
+        get("NODE_DEPLOY_TIMEOUT", 5000)
     }
 
     fun Application.initEnvironment() {
-        log.info("Database type: $DATABASE_TYPE")
+        log.info("Docker: $isInDocker")
+        log.info("Database type: $databaseType")
+    }
+
+    private inline fun <reified T> require(key: String): T {
+        return requireNotNull(get(key)) {
+            "No $key was defined in environment"
+        }
+    }
+
+    private inline fun <reified T> get(key: String, defaultValue: T): T {
+        return get(key) ?: defaultValue
+    }
+
+    private inline fun <reified T> get(key: String): T? {
+        return when (val clazz = T::class) {
+            String::class -> {
+                properties?.getProperty(key) ?: getEnvOrNull(key)
+            }
+
+            Boolean::class -> {
+                properties?.getProperty(key)?.toBooleanStrictOrNull() ?: getEnvOrNull(key)?.toBooleanStrictOrNull()
+            }
+
+            Int::class -> {
+                properties?.getProperty(key)?.toIntOrNull() ?: getEnvOrNull(key)?.toIntOrNull()
+            }
+
+            Long::class -> {
+                properties?.getProperty(key)?.toLongOrNull() ?: getEnvOrNull(key)?.toLongOrNull()
+            }
+
+            else -> throw IllegalArgumentException("Unsupported class $clazz")
+        } as? T?
     }
 }

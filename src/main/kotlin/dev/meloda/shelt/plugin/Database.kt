@@ -1,22 +1,20 @@
 package dev.meloda.shelt.plugin
 
-import dev.meloda.shelt.applicationDb
 import dev.meloda.shelt.config.DatabaseType
 import dev.meloda.shelt.config.Environment
+import dev.meloda.shelt.database.*
 import io.ktor.server.application.*
 import org.jetbrains.exposed.sql.Database
+import org.jetbrains.exposed.sql.SchemaUtils
+import org.jetbrains.exposed.sql.transactions.transaction
 import java.io.File
 
 fun Application.configureDatabase() {
-    applicationDb = connectToPostgres()
-}
-
-private fun Application.connectToPostgres(): Database {
     Class.forName("org.postgresql.Driver")
-    when (Environment.DATABASE_TYPE) {
+    when (Environment.databaseType) {
         DatabaseType.MEMORY -> {
             log.info("Using test db in memory")
-            return Database.connect(
+            Database.connect(
                 url = "jdbc:h2:mem:test;DB_CLOSE_DELAY=-1",
                 user = "root",
                 password = ""
@@ -24,7 +22,7 @@ private fun Application.connectToPostgres(): Database {
         }
 
         DatabaseType.SQLITE -> {
-            val folderPath = "${Environment.DATA_FOLDER}/db"
+            val folderPath = "${Environment.dataFolder}/db"
             val filePath = "$folderPath/database.db"
 
             log.info("Connecting to sqlite at $filePath")
@@ -34,17 +32,31 @@ private fun Application.connectToPostgres(): Database {
             }
 
             val jdbcURL = "jdbc:sqlite:$filePath"
-            return Database.connect(jdbcURL, "org.sqlite.JDBC")
+            Database.connect(jdbcURL, "org.sqlite.JDBC")
         }
 
         DatabaseType.POSTGRES -> {
-            log.info("Connecting to postgres database at ${Environment.POSTGRES_URL}/${Environment.POSTGRES_DB}")
-            return Database.connect(
-                url = "jdbc:postgresql://${Environment.POSTGRES_URL}/${Environment.POSTGRES_DB}",
+            log.info("Connecting to postgres database at ${Environment.postgresUrl}/${Environment.postgresDb}")
+            Database.connect(
+                url = "jdbc:postgresql://${Environment.postgresUrl}/${Environment.postgresDb}",
                 driver = "org.postgresql.Driver",
-                user = Environment.POSTGRES_USER,
-                password = Environment.POSTGRES_PASSWORD
+                user = Environment.postgresUser,
+                password = Environment.postgresPassword
             )
         }
+    }
+
+    transaction {
+        val tables =
+            arrayOf(
+                InvitesTable,
+                NodesTable,
+                UsersTable,
+                InviteNodesTable,
+                SubscriptionsTable,
+                UserNodesTable
+            )
+
+        SchemaUtils.create(tables = tables)
     }
 }

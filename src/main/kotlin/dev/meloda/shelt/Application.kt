@@ -1,54 +1,85 @@
 package dev.meloda.shelt
 
-import dev.meloda.shelt.common.TaskManager
+import dev.meloda.shelt.common.*
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.config.Environment.initEnvironment
+import dev.meloda.shelt.controller.*
 import dev.meloda.shelt.plugin.*
 import io.ktor.server.application.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
-import org.jetbrains.exposed.sql.Database
-import org.koin.ktor.ext.inject
-import kotlin.properties.Delegates
+import io.ktor.util.logging.*
+import org.koin.ktor.ext.get
 
-var applicationDb: Database by Delegates.notNull()
-var isReady: Boolean = false
+val logger = KtorSimpleLogger("LOGGER")
 
 fun main() {
-    embeddedServer(
+    val server = embeddedServer(
         factory = Netty,
         configure = {
             connectors.add(
                 EngineConnectorBuilder().apply {
-                    host = Environment.HOST
-                    port = Environment.PORT
+                    host = Environment.host
+                    port = Environment.port
                 }
             )
         },
         module = Application::module
-    ).start(wait = true)
+    )
+    server.start(wait = true)
 }
 
 fun Application.module() {
     initEnvironment()
+    configureDI()
+
     configureDatabase()
     configureAutoHeadResponse()
+    configureConditionalHeaders()
+    configureCachingHeaders()
     configureCORS()
     configureStatusPages()
     configureCallLogging()
     configureRateLimit()
     configureSockets()
-    configureDI()
+
     configureContentNegotiation()
     configureAuthentication()
-    configureRouting()
 
-    initTaskManager()
+    val controllers = listOf(
+        get<UserController>(),
+        get<InviteController>(),
+        get<DatabaseController>(),
+        get<NodeController>(),
+        get<SubscriptionController>(),
+        get<EventController>()
+    )
 
-    isReady = true
+    configureRouting(controllers = controllers)
+
+    initUserPaymentNotifier()
+    initNodeDeployManager()
+    initNodeStatusManager()
+    initStatsManager()
+    initUserStatusManager()
 }
 
-private fun Application.initTaskManager() {
-    val taskManager: TaskManager by inject()
-    taskManager.init()
+private fun Application.initUserPaymentNotifier() {
+    get<UserExpirationNotifier>().init()
+}
+
+private fun Application.initNodeDeployManager() {
+    get<NodeDeployManager>().init()
+}
+
+private fun Application.initNodeStatusManager() {
+    get<NodeStatusManager>().init()
+}
+
+private fun Application.initStatsManager() {
+    get<StatsManager>().init()
+}
+
+private fun Application.initUserStatusManager() {
+    get<UserStatusManager>().init()
 }

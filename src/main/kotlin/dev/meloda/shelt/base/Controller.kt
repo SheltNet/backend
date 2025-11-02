@@ -3,14 +3,14 @@ package dev.meloda.shelt.base
 import io.ktor.server.plugins.requestvalidation.*
 import io.ktor.server.routing.*
 
-typealias RouteValidation = RequestValidationConfig.() -> Unit
+interface Controller {
 
-abstract class Controller {
+    val basePath: String
+    val requiresAuth: Boolean get() = true
 
-    protected open var validation: RouteValidation? = null
-    protected abstract fun Route.routes()
+    val validation: RouteValidation? get() = null
 
-    protected fun Route.installValidation() {
+    fun Route.installValidation() {
         validation?.let {
             install(RequestValidation) {
                 it.invoke(this)
@@ -18,7 +18,9 @@ abstract class Controller {
         }
     }
 
-    fun createRoutes(route: Route) = with(route) {
-        routes()
+    fun Route.applyRoutes()
+
+    fun registerRoutes(route: Route) = with(route) {
+        applyRoutes()
     }
 }
