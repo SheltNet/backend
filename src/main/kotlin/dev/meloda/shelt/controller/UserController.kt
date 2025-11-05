@@ -7,6 +7,7 @@ import dev.meloda.shelt.database.SubscriptionsTable
 import dev.meloda.shelt.database.UserNodesTable
 import dev.meloda.shelt.model.domain.User
 import dev.meloda.shelt.model.dto.UserAttachDetachResponse
+import dev.meloda.shelt.model.dto.UserWithNodesDto
 import dev.meloda.shelt.model.dto.user.*
 import dev.meloda.shelt.model.entity.*
 import dev.meloda.shelt.repository.*
@@ -31,7 +32,7 @@ class UserController(
     private val nodeDeployManager: NodeDeployManager,
     private val subscriptionsRepository: SubscriptionsRepository,
     private val userNodesRepository: UserNodesRepository,
-    private val userStatusManager: UserStatusManager
+    private val userStatusManager: UserStatusManager,
 ) : Controller {
 
     override val basePath: String = "/users"
@@ -41,13 +42,32 @@ class UserController(
         installValidation()
 
         get {
-            val users = userRepository.getAll()
-                .asSequence()
-                .map(UserEntity::mapToDomain)
-                .map(User::mapToDto)
-                .toList()
+            val withNodes = call.request.queryParameters["withNodes"]?.toBooleanStrictOrNull() ?: false
 
-            respondSuccess { users }
+            if (!withNodes) {
+                val users = userRepository.getAll()
+                    .asSequence()
+                    .map(UserEntity::mapToDomain)
+                    .map(User::mapToDto)
+                    .toList()
+
+                respondSuccess { users }
+            } else {
+                val users = userRepository.getAll()
+                val userNodeEntities = userNodesRepository.getAllByUsers(users.map(UserEntity::id))
+
+                val usersWithNodeIds = users.map { user ->
+                    UserWithNodesDto(
+                        user = user.mapToDomain().mapToDto(),
+                        nodeIds = userNodeEntities
+                            .filter { it.userId == user.id }
+                            .map(UserNodeEntity::nodeId)
+                            .map(UUID::toString)
+                    )
+                }
+
+                respondSuccess { usersWithNodeIds }
+            }
         }
         get("tgId/{tgId}") {
             val telegramId = call.parameters.getOrFail("tgId").asLong()
@@ -197,6 +217,54 @@ class UserController(
                     val body = call.receive<UserAttachToNodesDto>()
                     val nodeIds = body.nodeIds.map(String::toUUID)
 
+                    if (nodeIds.isEmpty()) throw BadRequestException("nodeIds must not be empty")
+
+                    userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
+                    nodeIds.forEach { nodeId ->
+                        nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+                    }
+
+                    val oldUserNodes = userNodesRepository.getAllByUser(userId)
+                    if (oldUserNodes.isNotEmpty()) {
+                        userNodesRepository.deleteAllByUser(userId)
+                    }
+
+                    val oldSubscriptions = subscriptionsRepository.getAllByUser(userId)
+                    if (oldSubscriptions.isNotEmpty()) {
+                        subscriptionsRepository.deleteAllByUser(userId)
+                    }
+
+                    nodeIds.forEach { nodeId ->
+                        userNodesRepository.insert(
+                            InsertUserNodeEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+                        )
+
+                        subscriptionsRepository.insert(
+                            InsertSubscriptionEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+                        )
+                    }
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess {
+                        UserAttachDetachResponse(
+                            userId = userId.toString(),
+                            nodeIds = nodeIds.map(UUID::toString)
+                        )
+                    }
+                }
+
+                put {
+                    val userId = call.parameters.getOrFail("id").toUUID()
+                    val body = call.receive<UserAttachToNodesDto>()
+                    val nodeIds = body.nodeIds.map(String::toUUID)
+
                     userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
                     nodeIds.forEach { nodeId ->
                         nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
@@ -274,7 +342,7 @@ class UserController(
             }
 
             route("node/{nodeId}") {
-                post {
+                put {
                     val userId = call.parameters.getOrFail("id").toUUID()
                     val nodeId = call.parameters.getOrFail("nodeId").toUUID()
 
@@ -291,7 +359,7 @@ class UserController(
                                 nodeIds = listOf(nodeId.toString())
                             )
                         }
-                        return@post
+                        return@put
                     }
 
                     if (userNodeEntry == null) {

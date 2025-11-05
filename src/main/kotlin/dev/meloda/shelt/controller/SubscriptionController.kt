@@ -52,7 +52,7 @@ class SubscriptionController(
                 return@get
             }
 
-            val userNodeIds = subscriptionsRepository.getByUser(userId)
+            val userNodeIds = subscriptionsRepository.getAllByUser(userId)
                 .map(SubscriptionEntity::nodeId)
 
             val userNodes = userNodeIds.let { nodeRepository.getByIds(it) }

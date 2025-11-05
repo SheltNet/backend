@@ -16,6 +16,18 @@ class UserNodesRepository : Repository<UUID, UserNodeEntity, InsertUserNodeEntit
         UserNodesTable.selectAll().map(::mapResultRow)
     }
 
+    suspend fun getAllByUsers(userIds: List<UUID>): List<UserNodeEntity> = dbQuery {
+        UserNodesTable.selectAll()
+            .where { UserNodesTable.userId inList userIds }
+            .map(::mapResultRow)
+    }
+
+    suspend fun getAllByUser(userId: UUID): List<UserNodeEntity> = dbQuery {
+        UserNodesTable.selectAll()
+            .where { UserNodesTable.userId eq userId }
+            .map(::mapResultRow)
+    }
+
     suspend fun getByUserAndNodes(userId: UUID, nodeIds: List<UUID>): List<UserNodeEntity> = dbQuery {
         UserNodesTable.selectAll()
             .where {
@@ -62,6 +74,10 @@ class UserNodesRepository : Repository<UUID, UserNodeEntity, InsertUserNodeEntit
         UserNodesTable.deleteWhere {
             (UserNodesTable.userId eq userId) and (UserNodesTable.nodeId eq nodeId)
         } > 0
+    }
+
+    suspend fun deleteAllByUser(userId: UUID): Boolean = dbQuery {
+        UserNodesTable.deleteWhere { UserNodesTable.userId eq userId } > 0
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {
