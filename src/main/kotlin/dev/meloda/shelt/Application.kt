@@ -14,18 +14,24 @@ import org.koin.ktor.ext.get
 val logger = KtorSimpleLogger("LOGGER")
 
 fun main() {
+    val host = Environment.host
+    val port = Environment.port
+
     val server = embeddedServer(
         factory = Netty,
         configure = {
             connectors.add(
                 EngineConnectorBuilder().apply {
-                    host = Environment.host
-                    port = Environment.port
+                    this.host = host
+                    this.port = port
                 }
             )
         },
         module = Application::module
     )
+
+    logger.debug("Application Started on ${host}:${port}")
+
     server.start(wait = true)
 }
 
