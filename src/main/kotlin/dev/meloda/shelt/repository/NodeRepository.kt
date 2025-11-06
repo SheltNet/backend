@@ -35,6 +35,19 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
             ?.let(::mapResultRow)
     }
 
+    suspend fun exists(nodeId: UUID): Boolean = dbQuery {
+        NodesTable.select(NodesTable.id)
+            .where { NodesTable.id eq nodeId }
+            .singleOrNull() != null
+    }
+
+    suspend fun existsAll(nodeIds: List<UUID>): List<UUID> = dbQuery {
+        NodesTable.select(NodesTable.id)
+            .where { NodesTable.id inList nodeIds }
+            .map { row -> row[NodesTable.id].value }
+            .let { found -> nodeIds - found.toSet() }
+    }
+
     suspend fun getByInviteId(inviteId: UUID): List<NodeEntity> = dbQuery {
         InviteNodesTable
             .join(

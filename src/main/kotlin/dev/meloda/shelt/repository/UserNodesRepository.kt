@@ -7,6 +7,7 @@ import dev.meloda.shelt.model.entity.UpdateUserNodeEntity
 import dev.meloda.shelt.model.entity.UserNodeEntity
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import java.util.*
 
@@ -78,6 +79,10 @@ class UserNodesRepository : Repository<UUID, UserNodeEntity, InsertUserNodeEntit
 
     suspend fun deleteAllByUser(userId: UUID): Boolean = dbQuery {
         UserNodesTable.deleteWhere { UserNodesTable.userId eq userId } > 0
+    }
+
+    suspend fun deleteAllByUsers(userIds: List<UUID>): Boolean = dbQuery {
+        UserNodesTable.deleteWhere { UserNodesTable.userId inList userIds } > 0
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

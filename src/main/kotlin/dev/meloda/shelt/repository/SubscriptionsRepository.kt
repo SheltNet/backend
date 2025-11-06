@@ -8,6 +8,7 @@ import dev.meloda.shelt.model.entity.UpdateSubscriptionEntity
 import kotlinx.datetime.Clock
 import org.jetbrains.exposed.sql.*
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
 import org.jetbrains.exposed.sql.statements.UpdateBuilder
 import java.util.*
 
@@ -57,6 +58,10 @@ class SubscriptionsRepository :
 
     suspend fun deleteAllByUser(userId: UUID): Boolean = dbQuery {
         SubscriptionsTable.deleteWhere { SubscriptionsTable.userId eq userId } > 0
+    }
+
+    suspend fun deleteAllByUsers(userIds: List<UUID>): Boolean = dbQuery {
+        SubscriptionsTable.deleteWhere { SubscriptionsTable.userId inList userIds } > 0
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {

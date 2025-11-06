@@ -90,6 +90,62 @@ class UserController(
                 val ids = userRepository.insertFull(body.users.map(UserDto::mapToEntity)).map(UUID::toString)
                 respondSuccess(HttpStatusCode.Created) { ids }
             }
+
+            route("nodes") {
+                post {
+                    val body = call.receive<UsersAttachToNodesDto>()
+
+                    val userIds = body.userIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("userIds must not be empty")
+                    }
+
+                    val nodeIds = body.nodeIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("nodeIds must not be empty")
+                    }
+
+                    val missingUserIds = userRepository.existsAll(userIds)
+                    if (missingUserIds.isNotEmpty()) {
+                        throw NotFoundException("Users with ids [${missingUserIds.joinToString()}] not found")
+                    }
+
+                    val missingNodeIds = nodeRepository.existsAll(nodeIds)
+                    if (missingNodeIds.isNotEmpty()) {
+                        throw NotFoundException("Nodes with ids [${missingNodeIds.joinToString()}] not found")
+                    }
+
+                    userNodesRepository.deleteAllByUsers(userIds)
+                    subscriptionsRepository.deleteAllByUsers(userIds)
+
+                    val userNodesToInsert = mutableListOf<InsertUserNodeEntity>()
+                    val subscriptionsToInsert = mutableListOf<InsertSubscriptionEntity>()
+
+                    userIds.forEach { userId ->
+                        nodeIds.forEach { nodeId ->
+                            userNodesToInsert += InsertUserNodeEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+
+                            subscriptionsToInsert += InsertSubscriptionEntity(
+                                userId = userId,
+                                nodeId = nodeId
+                            )
+                        }
+                    }
+
+                    userNodesRepository.insertAll(userNodesToInsert)
+                    subscriptionsRepository.insertAll(subscriptionsToInsert)
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess {
+                        UsersAttachDetachResponse(
+                            userIds = userIds.map(UUID::toString),
+                            nodeIds = nodeIds.map(UUID::toString)
+                        )
+                    }
+                }
+            }
         }
 
         post("register") {

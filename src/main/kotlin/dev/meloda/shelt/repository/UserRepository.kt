@@ -32,6 +32,19 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         UsersTable.selectAll().map { row -> row[UsersTable.telegramId] }
     }
 
+    suspend fun exists(userId: UUID): Boolean = dbQuery {
+        UsersTable.select(UsersTable.id)
+            .where { UsersTable.id eq userId }
+            .singleOrNull() != null
+    }
+
+    suspend fun existsAll(userIds: List<UUID>): List<UUID> = dbQuery {
+        UsersTable.select(UsersTable.id)
+            .where { UsersTable.id inList userIds }
+            .map { row -> row[UsersTable.id].value }
+            .let { found -> userIds - found.toSet() }
+    }
+
     suspend fun getAllActivePayingNotifying(): List<UserEntity> = dbQuery {
         UsersTable.selectAll()
             .where {
