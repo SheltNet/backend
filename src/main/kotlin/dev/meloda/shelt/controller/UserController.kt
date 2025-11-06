@@ -93,7 +93,7 @@ class UserController(
 
             route("nodes") {
                 post {
-                    val body = call.receive<UsersAttachToNodesDto>()
+                    val body = call.receive<UsersNodesDto>()
 
                     val userIds = body.userIds.map(String::toUUID).ifEmpty {
                         throw BadRequestException("userIds must not be empty")
@@ -135,6 +135,106 @@ class UserController(
 
                     userNodesRepository.insertAll(userNodesToInsert)
                     subscriptionsRepository.insertAll(subscriptionsToInsert)
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess {
+                        UsersAttachDetachResponse(
+                            userIds = userIds.map(UUID::toString),
+                            nodeIds = nodeIds.map(UUID::toString)
+                        )
+                    }
+                }
+
+                put {
+                    val body = call.receive<UsersNodesDto>()
+
+                    val userIds = body.userIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("userIds must not be empty")
+                    }
+
+                    val nodeIds = body.nodeIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("nodeIds must not be empty")
+                    }
+
+                    val missingUserIds = userRepository.existsAll(userIds)
+                    if (missingUserIds.isNotEmpty()) {
+                        throw NotFoundException("Users with ids [${missingUserIds.joinToString()}] not found")
+                    }
+
+                    val missingNodeIds = nodeRepository.existsAll(nodeIds)
+                    if (missingNodeIds.isNotEmpty()) {
+                        throw NotFoundException("Nodes with ids [${missingNodeIds.joinToString()}] not found")
+                    }
+
+                    val currentUserNodes = userNodesRepository.getAllByUsers(userIds)
+                    val currentSubscriptions = subscriptionsRepository.getAllByUsers(userIds)
+
+                    val userNodesToInsert = mutableListOf<InsertUserNodeEntity>()
+                    val subscriptionsToInsert = mutableListOf<InsertSubscriptionEntity>()
+
+                    userIds.forEach { userId ->
+                        nodeIds.forEach { nodeId ->
+                            val userNode = currentUserNodes.find {
+                                it.userId == userId && it.nodeId == nodeId
+                            }
+
+                            if (userNode == null) {
+                                userNodesToInsert += InsertUserNodeEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
+                            }
+
+                            val subscription = currentSubscriptions.find {
+                                it.userId == userId && it.nodeId == nodeId
+                            }
+
+                            if (subscription == null) {
+                                subscriptionsToInsert += InsertSubscriptionEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
+                            }
+                        }
+                    }
+
+                    userNodesRepository.insertAll(userNodesToInsert)
+                    subscriptionsRepository.insertAll(subscriptionsToInsert)
+
+                    nodeDeployManager.deployNodesAsync(nodeIds)
+
+                    respondSuccess {
+                        UsersAttachDetachResponse(
+                            userIds = userIds.map(UUID::toString),
+                            nodeIds = nodeIds.map(UUID::toString)
+                        )
+                    }
+                }
+
+                delete {
+                    val body = call.receive<UsersNodesDto>()
+
+                    val userIds = body.userIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("userIds must not be empty")
+                    }
+
+                    val nodeIds = body.nodeIds.map(String::toUUID).ifEmpty {
+                        throw BadRequestException("nodeIds must not be empty")
+                    }
+
+                    val missingUserIds = userRepository.existsAll(userIds)
+                    if (missingUserIds.isNotEmpty()) {
+                        throw NotFoundException("Users with ids [${missingUserIds.joinToString()}] not found")
+                    }
+
+                    val missingNodeIds = nodeRepository.existsAll(nodeIds)
+                    if (missingNodeIds.isNotEmpty()) {
+                        throw NotFoundException("Nodes with ids [${missingNodeIds.joinToString()}] not found")
+                    }
+
+                    userNodesRepository.deleteAllByUsersNodes(userIds, nodeIds)
+                    subscriptionsRepository.deleteAllByUsersNodes(userIds, nodeIds)
 
                     nodeDeployManager.deployNodesAsync(nodeIds)
 

@@ -85,6 +85,12 @@ class UserNodesRepository : Repository<UUID, UserNodeEntity, InsertUserNodeEntit
         UserNodesTable.deleteWhere { UserNodesTable.userId inList userIds } > 0
     }
 
+    suspend fun deleteAllByUsersNodes(userIds: List<UUID>, nodeIds: List<UUID>): Boolean = dbQuery {
+        UserNodesTable.deleteWhere {
+            (UserNodesTable.userId inList userIds) and (UserNodesTable.nodeId inList nodeIds)
+        } > 0
+    }
+
     override suspend fun deleteAll(): Boolean = dbQuery {
         UserNodesTable.deleteAll() > 0
     }

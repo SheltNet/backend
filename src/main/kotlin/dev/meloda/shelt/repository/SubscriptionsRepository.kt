@@ -25,6 +25,12 @@ class SubscriptionsRepository :
             .map(::mapResultRow)
     }
 
+    suspend fun getAllByUsers(userIds: List<UUID>): List<SubscriptionEntity> = dbQuery {
+        SubscriptionsTable.selectAll()
+            .where { SubscriptionsTable.userId inList userIds }
+            .map(::mapResultRow)
+    }
+
     suspend fun getByUserAndNode(userId: UUID, nodeId: UUID): SubscriptionEntity? = dbQuery {
         SubscriptionsTable.selectAll()
             .where {
@@ -62,6 +68,12 @@ class SubscriptionsRepository :
 
     suspend fun deleteAllByUsers(userIds: List<UUID>): Boolean = dbQuery {
         SubscriptionsTable.deleteWhere { SubscriptionsTable.userId inList userIds } > 0
+    }
+
+    suspend fun deleteAllByUsersNodes(userIds: List<UUID>, nodeIds: List<UUID>): Boolean = dbQuery {
+        SubscriptionsTable.deleteWhere {
+            (SubscriptionsTable.userId inList userIds) and (SubscriptionsTable.nodeId inList nodeIds)
+        } > 0
     }
 
     override suspend fun deleteAll(): Boolean = dbQuery {
