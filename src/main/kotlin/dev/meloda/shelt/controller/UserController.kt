@@ -113,23 +113,27 @@ class UserController(
                         throw NotFoundException("Nodes with ids [${missingNodeIds.joinToString()}] not found")
                     }
 
-                    userNodesRepository.deleteAllByUsers(userIds)
-                    subscriptionsRepository.deleteAllByUsers(userIds)
+                    val userNodes = userNodesRepository.getAll()
+                    val subscriptions = subscriptionsRepository.getAll()
 
                     val userNodesToInsert = mutableListOf<InsertUserNodeEntity>()
                     val subscriptionsToInsert = mutableListOf<InsertSubscriptionEntity>()
 
                     userIds.forEach { userId ->
                         nodeIds.forEach { nodeId ->
-                            userNodesToInsert += InsertUserNodeEntity(
-                                userId = userId,
-                                nodeId = nodeId
-                            )
+                            if (userNodes.find { it.userId == userId && it.nodeId == nodeId } == null) {
+                                userNodesToInsert += InsertUserNodeEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
+                            }
 
-                            subscriptionsToInsert += InsertSubscriptionEntity(
-                                userId = userId,
-                                nodeId = nodeId
-                            )
+                            if (subscriptions.find { it.userId == userId && it.nodeId == nodeId } == null) {
+                                subscriptionsToInsert += InsertSubscriptionEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
+                            }
                         }
                     }
 
@@ -380,30 +384,27 @@ class UserController(
                         nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
                     }
 
-                    val oldUserNodes = userNodesRepository.getAllByUser(userId)
-                    if (oldUserNodes.isNotEmpty()) {
-                        userNodesRepository.deleteAllByUser(userId)
-                    }
-
-                    val oldSubscriptions = subscriptionsRepository.getAllByUser(userId)
-                    if (oldSubscriptions.isNotEmpty()) {
-                        subscriptionsRepository.deleteAllByUser(userId)
-                    }
+                    val userNodes = userNodesRepository.getAllByUser(userId)
+                    val subscriptions = subscriptionsRepository.getAllByUser(userId)
 
                     nodeIds.forEach { nodeId ->
-                        userNodesRepository.insert(
-                            InsertUserNodeEntity(
-                                userId = userId,
-                                nodeId = nodeId
+                        if (userNodes.find { it.userId == userId && it.nodeId == nodeId } == null) {
+                            userNodesRepository.insert(
+                                InsertUserNodeEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
                             )
-                        )
+                        }
 
-                        subscriptionsRepository.insert(
-                            InsertSubscriptionEntity(
-                                userId = userId,
-                                nodeId = nodeId
+                        if (subscriptions.find { it.userId == userId && it.nodeId == nodeId } == null) {
+                            subscriptionsRepository.insert(
+                                InsertSubscriptionEntity(
+                                    userId = userId,
+                                    nodeId = nodeId
+                                )
                             )
-                        )
+                        }
                     }
 
                     nodeDeployManager.deployNodesAsync(nodeIds)
