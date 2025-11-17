@@ -10,5 +10,6 @@ enum class NodeLocation(val flag: String) {
     FRANCE("\uD83C\uDDEB\uD83C\uDDF7"),
     SWEDEN("\uD83C\uDDF8\uD83C\uDDEA"),
     UNITED_STATES("\uD83C\uDDFA\uD83C\uDDF8"),
-    UNITED_KINGDOM("\uD83C\uDDEC\uD83C\uDDE7")
+    UNITED_KINGDOM("\uD83C\uDDEC\uD83C\uDDE7"),
+    EUROPEAN_UNION("\uD83C\uDDEA\uD83C\uDDFA")
 }

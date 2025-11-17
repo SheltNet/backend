@@ -50,6 +50,18 @@ object Environment {
         get("ENABLE_USER_STATUS_MANAGER", false)
     }
 
+    val enableNodeStatusManager: Boolean by lazy {
+        get("ENABLE_NODE_STATUS_MANAGER", false)
+    }
+
+    val panelLogin: String by lazy {
+        require("PANEL_LOGIN")
+    }
+
+    val panelPassword: String by lazy {
+        require("PANEL_PASSWORD")
+    }
+
     val databaseType: DatabaseType by lazy {
         DatabaseType.valueOf(get("DATABASE_TYPE", DatabaseType.MEMORY.name))
     }

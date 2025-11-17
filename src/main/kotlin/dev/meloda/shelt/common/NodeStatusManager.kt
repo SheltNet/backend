@@ -31,6 +31,11 @@ class NodeStatusManager(
     override val coroutineContext = Dispatchers.IO + exceptionHandler
 
     fun init() {
+        if (!Environment.enableNodeStatusManager) {
+            logger.debugTag(TAG, "NODE STATUS MANAGER WAS NOT ENABLED")
+            return
+        }
+
         logger.debugTag(TAG, "STARTED")
 
         val executor = Executors.newSingleThreadScheduledExecutor()
