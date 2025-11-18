@@ -9,8 +9,10 @@ import org.jetbrains.exposed.sql.kotlin.datetime.timestamp
 object NodesTable : UUIDTable("nodes") {
     val innerName = text("inner_name")
     val name = text("name")
+    val description = text("description").nullable()
     val ip = text("ip")
     val port = integer("port").default(443)
+    val apiUrl = text("api_url")
     val apiPort = integer("api_port").default(45021)
     val url = text("url")
     val location = enumeration<NodeLocation>("location").default(NodeLocation.UNKNOWN)

@@ -1,10 +1,7 @@
 package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
-import dev.meloda.shelt.common.FlClashXHeaders
-import dev.meloda.shelt.common.XrayHeaders
-import dev.meloda.shelt.common.respondError
-import dev.meloda.shelt.common.toUUID
+import dev.meloda.shelt.common.*
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.model.UserStatus
 import dev.meloda.shelt.model.entity.NodeEntity
@@ -78,12 +75,30 @@ class SubscriptionController(
                     "total=${currentUser.totalTraffic ?: 0};" +
                     "expire=${currentUser.expiredAt?.epochSeconds ?: 0}"
 
-            if (userAgent.contains("FlClash X")) {
+            Environment.supportUrl?.let { url ->
+                headersMap += XrayHeaders.SupportUrl to url
+            }
+
+            val isFlClashX = userAgent.contains("FlClash X")
+            if (isFlClashX) {
                 Environment.profileTitle?.let { headersMap += FlClashXHeaders.ServiceName to it }
                 headersMap += mapOf(
                     FlClashXHeaders.Custom to "add",
                     FlClashXHeaders.Widgets to "announce,metainfo,networkDetection,intranetIp,changeServerButton,serviceInfo,networkSpeed,trafficUsage,memoryInfo",
                     FlClashXHeaders.View to "type:tab; sort:delay; layout:loose; icon:standard; card:min"
+                )
+            }
+
+            Environment.announcement?.let {
+                headersMap += SubscriptionsHeaders.Announce to it
+            }
+
+            val isHapp = userAgent.contains("Happ")
+            if (isHapp) {
+                headersMap += mapOf(
+                    HappHeaders.NotificationSubsExpire to "1",
+                    HappHeaders.HideSettings to "1",
+                    HappHeaders.SubscriptionAutoUpdateOpenEnable to "1"
                 )
             }
 
@@ -101,7 +116,11 @@ class SubscriptionController(
                         .mapNotNull { node ->
                             val cred = credentials.firstOrNull { it.nodeId == node.id }
                             if (cred != null) {
-                                Utils.renderVlessRealityUri(realityUuid = cred.uuid.toString(), node = node)
+                                Utils.renderVlessRealityUri(
+                                    realityUuid = cred.uuid.toString(),
+                                    node = node,
+                                    isHapp = isHapp
+                                )
                             } else null
                         }
 

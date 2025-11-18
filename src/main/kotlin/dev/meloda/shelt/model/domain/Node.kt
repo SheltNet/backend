@@ -10,7 +10,9 @@ data class Node(
     val id: UUID,
     val name: String,
     val innerName: String,
+    val description: String?,
     val ip: String,
+    val apiUrl: String,
     val apiPort: Int,
     val port: Int,
     val url: String,
@@ -27,13 +29,13 @@ data class Node(
     val download: Long,
     val upload: Long,
 ) {
-    val apiUrl: String get() = "https://api-$url/api/v1"
-
     fun mapToDto(): NodeDto = NodeDto(
         id = id.toString(),
         name = name,
         innerName = innerName,
+        description = description,
         ip = ip,
+        apiUrl = apiUrl,
         apiPort = apiPort,
         port = port,
         url = url,

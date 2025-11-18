@@ -215,7 +215,7 @@ object Utils {
         return jsonPretty.encodeToString(JsonObject.serializer(), cfg)
     }
 
-    fun renderVlessRealityUri(realityUuid: String, node: NodeEntity): String {
+    fun renderVlessRealityUri(realityUuid: String, node: NodeEntity, isHapp: Boolean = false): String {
         val sni = node.realityServerNames.split(",").first()
         val sid = node.realityShortIds.split(",").first()
         val qp = buildList {
@@ -230,7 +230,7 @@ object Utils {
             add("fp=chrome")
         }.joinToString("&")
 
-        return "vless://$realityUuid@${node.url}:${node.port}?$qp#${"${node.name} ${node.location.flag}"}"
+        return "vless://$realityUuid@${node.url}:${node.port}?$qp#${"${node.name} ${node.location.flag}${if (isHapp && !node.description.isNullOrEmpty()) "?serverDescription=${node.description}" else ""}"}"
     }
 
     fun clashProxyYaml(uuid: UUID, node: NodeEntity): String = buildString {

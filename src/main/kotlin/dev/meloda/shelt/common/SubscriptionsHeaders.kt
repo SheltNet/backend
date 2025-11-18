@@ -1,5 +1,9 @@
 package dev.meloda.shelt.common
 
+object SubscriptionsHeaders {
+    val Announce = "announce"
+}
+
 object XrayHeaders {
     val ProfileTitle = "profile-title"
     val ProfileUpdateInterval = "profile-update-interval"
@@ -15,4 +19,10 @@ object FlClashXHeaders {
     val Custom = "flclashx-custom"
     val View = "flclashx-view"
     val Widgets = "flclashx-widgets"
+}
+
+object HappHeaders {
+    val NotificationSubsExpire = "notification-subs-expire"
+    val HideSettings = "hide-settings"
+    val SubscriptionAutoUpdateOpenEnable = "subscription-auto-update-open-enable"
 }

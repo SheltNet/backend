@@ -62,6 +62,14 @@ object Environment {
         require("PANEL_PASSWORD")
     }
 
+    val supportUrl: String? by lazy {
+        get("SUPPORT_URL", "").trim().ifEmpty { null }
+    }
+
+    val announcement: String? by lazy {
+        get("ANNOUNCEMENT", "").trim().ifEmpty { null }
+    }
+
     val databaseType: DatabaseType by lazy {
         DatabaseType.valueOf(get("DATABASE_TYPE", DatabaseType.MEMORY.name))
     }
