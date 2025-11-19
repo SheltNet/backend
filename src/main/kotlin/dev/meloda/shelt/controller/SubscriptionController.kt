@@ -98,8 +98,12 @@ class SubscriptionController(
                 headersMap += mapOf(
                     HappHeaders.NotificationSubsExpire to "1",
                     HappHeaders.HideSettings to "1",
-                    HappHeaders.SubscriptionAutoUpdateOpenEnable to "1"
+                    HappHeaders.SubscriptionAutoUpdateOpenEnable to "1",
                 )
+
+                Environment.happProviderId?.let {
+                    headersMap += HappHeaders.ProviderId to it
+                }
             }
 
             headersMap.forEach { (key, value) ->

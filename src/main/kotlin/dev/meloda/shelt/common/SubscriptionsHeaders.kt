@@ -25,4 +25,5 @@ object HappHeaders {
     val NotificationSubsExpire = "notification-subs-expire"
     val HideSettings = "hide-settings"
     val SubscriptionAutoUpdateOpenEnable = "subscription-auto-update-open-enable"
+    val ProviderId = "providerid"
 }

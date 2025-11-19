@@ -70,6 +70,10 @@ object Environment {
         get("ANNOUNCEMENT", "").trim().ifEmpty { null }
     }
 
+    val happProviderId: String? by lazy {
+        get("HAPP_PROVIDER_ID", "").trim().ifEmpty { null }
+    }
+
     val databaseType: DatabaseType by lazy {
         DatabaseType.valueOf(get("DATABASE_TYPE", DatabaseType.MEMORY.name))
     }

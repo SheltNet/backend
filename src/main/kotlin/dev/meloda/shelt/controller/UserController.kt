@@ -113,6 +113,16 @@ class UserController(
                         throw NotFoundException("Nodes with ids [${missingNodeIds.joinToString()}] not found")
                     }
 
+                    val allNodeIds = nodeRepository.getAll().map(NodeEntity::id)
+
+                    val remainingNodeIds = allNodeIds - nodeIds.toSet()
+                    remainingNodeIds.forEach { nodeId ->
+                        userIds.forEach { userId ->
+                            userNodesRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                            subscriptionsRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                        }
+                    }
+
                     val userNodes = userNodesRepository.getAll()
                     val subscriptions = subscriptionsRepository.getAll()
 
@@ -382,6 +392,14 @@ class UserController(
                     userRepository.getById(userId) ?: throw NotFoundException("User with id $userId not found")
                     nodeIds.forEach { nodeId ->
                         nodeRepository.getById(nodeId) ?: throw NotFoundException("Node with id $nodeId not found")
+                    }
+
+                    val allNodeIds = nodeRepository.getAll().map(NodeEntity::id)
+
+                    val remainingNodeIds = allNodeIds - nodeIds.toSet()
+                    remainingNodeIds.forEach { nodeId ->
+                        userNodesRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
+                        subscriptionsRepository.deleteByUserAndNode(userId = userId, nodeId = nodeId)
                     }
 
                     val userNodes = userNodesRepository.getAllByUser(userId)
