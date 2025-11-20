@@ -2,7 +2,7 @@ package dev.meloda.shelt.model.domain
 
 import dev.meloda.shelt.model.NodeLocation
 import dev.meloda.shelt.model.NodeStatus
-import dev.meloda.shelt.model.dto.NodeDto
+import dev.meloda.shelt.model.dto.node.NodeDto
 import kotlinx.datetime.Instant
 import java.util.*
 

@@ -1,5 +1,6 @@
 package dev.meloda.shelt.common
 
+import dev.meloda.shelt.common.Field.Missing.asField
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.logger
 import dev.meloda.shelt.model.NodeStatsDto
@@ -93,8 +94,8 @@ class StatsManager(
                 nodeRepository.update(
                     node.id,
                     UpdateNodeEntity(
-                        download = newNodeDownload,
-                        upload = newNodeUpload
+                        download = newNodeDownload.asField(node.download),
+                        upload = newNodeUpload.asField(node.upload)
                     )
                 )
 

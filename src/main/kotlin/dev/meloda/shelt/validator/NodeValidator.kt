@@ -4,8 +4,7 @@ import dev.meloda.shelt.base.Validator
 import dev.meloda.shelt.common.addIf
 import dev.meloda.shelt.model.NodeLocation
 import dev.meloda.shelt.model.NodeStatus
-import dev.meloda.shelt.model.dto.CreateNodeDto
-import dev.meloda.shelt.model.dto.UpdateNodeDto
+import dev.meloda.shelt.model.dto.node.CreateNodeDto
 import dev.meloda.shelt.model.validation.NodeValidationModel
 import io.ktor.server.plugins.requestvalidation.*
 import java.util.*
@@ -119,7 +118,8 @@ class NodeValidator : Validator<NodeValidationModel>() {
             )
         }
 
-        validate<UpdateNodeDto> {
+        // TODO: 21.11.2025, Danil Nikolaev: properly validate
+        /*validate<UpdateNodeDto> {
             validate(
                 with(it) {
                     NodeValidationModel.Base(
@@ -134,6 +134,6 @@ class NodeValidator : Validator<NodeValidationModel>() {
                     )
                 }
             )
-        }
+        }*/
     }
 }

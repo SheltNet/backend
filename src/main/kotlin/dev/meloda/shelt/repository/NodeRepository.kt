@@ -2,6 +2,7 @@ package dev.meloda.shelt.repository
 
 import dev.meloda.shelt.base.Repository
 import dev.meloda.shelt.common.EncryptUtils
+import dev.meloda.shelt.common.setIfExists
 import dev.meloda.shelt.common.setIfNotNull
 import dev.meloda.shelt.database.InviteNodesTable
 import dev.meloda.shelt.database.NodesTable
@@ -165,22 +166,24 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
     }
 
     override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateNodeEntity) {
-        this.setIfNotNull(NodesTable.name, entity.name)
-        this.setIfNotNull(NodesTable.innerName, entity.innerName)
-        this.setIfNotNull(NodesTable.ip, entity.ip)
-        this.setIfNotNull(NodesTable.port, entity.port)
-        this.setIfNotNull(NodesTable.apiPort, entity.apiPort)
-        this.setIfNotNull(NodesTable.url, entity.url)
-        this.setIfNotNull(NodesTable.location, entity.location)
-        this.setIfNotNull(NodesTable.status, entity.status)
-        this.setIfNotNull(NodesTable.download, entity.download)
-        this.setIfNotNull(NodesTable.upload, entity.upload)
-        this.setIfNotNull(NodesTable.realityDest, entity.realityDest)
-        this.setIfNotNull(NodesTable.realityServerNames, entity.realityServerNames)
-        this.setIfNotNull(NodesTable.realityPrivateKey, entity.realityPrivateKey)
-        this.setIfNotNull(NodesTable.realityPublicKey, entity.realityPublicKey)
-        this.setIfNotNull(NodesTable.realityShortIds, entity.realityShortIds)
-        this.setIfNotNull(NodesTable.flow, entity.flow)
+        this.setIfExists(NodesTable.innerName, entity.innerName)
+        this.setIfExists(NodesTable.name, entity.name)
+        this[NodesTable.description] = entity.description.value()
+        this.setIfExists(NodesTable.ip, entity.ip)
+        this.setIfExists(NodesTable.port, entity.port)
+        this.setIfExists(NodesTable.apiUrl, entity.apiUrl)
+        this.setIfExists(NodesTable.apiPort, entity.apiPort)
+        this.setIfExists(NodesTable.url, entity.url)
+        this.setIfExists(NodesTable.location, entity.location)
+        this.setIfExists(NodesTable.status, entity.status)
+        this.setIfExists(NodesTable.download, entity.download)
+        this.setIfExists(NodesTable.upload, entity.upload)
+        this.setIfExists(NodesTable.realityDest, entity.realityDest)
+        this.setIfExists(NodesTable.realityServerNames, entity.realityServerNames)
+        this.setIfExists(NodesTable.realityPrivateKey, entity.realityPrivateKey)
+        this.setIfExists(NodesTable.realityPublicKey, entity.realityPublicKey)
+        this.setIfExists(NodesTable.realityShortIds, entity.realityShortIds)
+        this.setIfExists(NodesTable.flow, entity.flow)
         this[NodesTable.updatedAt] = Clock.System.now()
     }
 

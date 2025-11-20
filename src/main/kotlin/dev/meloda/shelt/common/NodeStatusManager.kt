@@ -1,5 +1,6 @@
 package dev.meloda.shelt.common
 
+import dev.meloda.shelt.common.Field.Missing.asField
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.logger
 import dev.meloda.shelt.model.NodeStatus
@@ -72,12 +73,12 @@ class NodeStatusManager(
             if (response != null) {
                 nodeRepository.update(
                     node.id,
-                    UpdateNodeEntity(status = if (response.xrayUp) NodeStatus.ACTIVE else NodeStatus.ERROR)
+                    UpdateNodeEntity(status = (if (response.xrayUp) NodeStatus.ACTIVE else NodeStatus.ERROR).asField())
                 )
             } else {
                 nodeRepository.update(
                     node.id,
-                    UpdateNodeEntity(status = NodeStatus.UNKNOWN)
+                    UpdateNodeEntity(status = NodeStatus.UNKNOWN.asField())
                 )
             }
         }

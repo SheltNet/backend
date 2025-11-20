@@ -5,6 +5,7 @@ import dev.meloda.shelt.base.RouteValidation
 import dev.meloda.shelt.common.respondSuccess
 import dev.meloda.shelt.model.domain.*
 import dev.meloda.shelt.model.dto.*
+import dev.meloda.shelt.model.dto.node.NodeDto
 import dev.meloda.shelt.model.dto.user.UserDto
 import dev.meloda.shelt.model.entity.*
 import dev.meloda.shelt.repository.*

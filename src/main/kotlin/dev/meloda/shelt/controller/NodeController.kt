@@ -10,6 +10,8 @@ import dev.meloda.shelt.model.DeployNodeResult
 import dev.meloda.shelt.model.FailedDeployResult
 import dev.meloda.shelt.model.domain.Node
 import dev.meloda.shelt.model.dto.*
+import dev.meloda.shelt.model.dto.node.CreateNodeDto
+import dev.meloda.shelt.model.dto.node.UpdateNodeDto
 import dev.meloda.shelt.model.entity.NodeEntity
 import dev.meloda.shelt.repository.NodeRepository
 import dev.meloda.shelt.validator.NodeValidator
