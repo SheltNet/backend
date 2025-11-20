@@ -58,7 +58,7 @@ class SubscriptionController(
             val headersMap = mutableMapOf<String, String>()
 
             Environment.profileTitle?.let { title ->
-                headersMap += XrayHeaders.ProfileTitle to kotlin.run {
+                headersMap += XrayHeaders.PROFILE_TITLE to kotlin.run {
                     "base64:" + Base64.getUrlEncoder().encodeToString(title.toByteArray(Charsets.UTF_8))
                 }
 
@@ -66,43 +66,47 @@ class SubscriptionController(
                         "attachment; filename=${URLEncoder.encode(title, Charsets.UTF_8)}"
             }
             Environment.profileUpdateInterval?.let { interval ->
-                headersMap += XrayHeaders.ProfileUpdateInterval to interval.toString()
+                headersMap += XrayHeaders.PROFILE_UPDATE_INTERVAL to interval.toString()
             }
 
-            headersMap += XrayHeaders.SubscriptionUserInfo to "" +
+            headersMap += XrayHeaders.SUBSCRIPTION_USER_INFO to "" +
                     "upload=${currentUser.upload};" +
                     "download=${currentUser.download};" +
                     "total=${currentUser.totalTraffic ?: 0};" +
                     "expire=${currentUser.expiredAt?.epochSeconds ?: 0}"
 
             Environment.supportUrl?.let { url ->
-                headersMap += XrayHeaders.SupportUrl to url
+                headersMap += XrayHeaders.SUPPORT_URL to url
             }
 
             val isFlClashX = userAgent.contains("FlClash X")
             if (isFlClashX) {
-                Environment.profileTitle?.let { headersMap += FlClashXHeaders.ServiceName to it }
+                Environment.profileTitle?.let { headersMap += FlClashXHeaders.SERVICE_NAME to it }
                 headersMap += mapOf(
-                    FlClashXHeaders.Custom to "add",
-                    FlClashXHeaders.Widgets to "announce,metainfo,networkDetection,intranetIp,changeServerButton,serviceInfo,networkSpeed,trafficUsage,memoryInfo",
-                    FlClashXHeaders.View to "type:tab; sort:delay; layout:loose; icon:standard; card:min"
+                    FlClashXHeaders.CUSTOM to "add",
+                    FlClashXHeaders.WIDGETS to "announce,metainfo,networkDetection,intranetIp,changeServerButton,serviceInfo,networkSpeed,trafficUsage,memoryInfo",
+                    FlClashXHeaders.VIEW to "type:tab; sort:delay; layout:loose; icon:standard; card:min"
                 )
             }
 
             Environment.announcement?.let {
-                headersMap += SubscriptionsHeaders.Announce to it
+                headersMap += SubscriptionsHeaders.ANNOUNCE to it
             }
 
             val isHapp = userAgent.contains("Happ")
             if (isHapp) {
                 headersMap += mapOf(
-                    HappHeaders.NotificationSubsExpire to "1",
-                    HappHeaders.HideSettings to "1",
-                    HappHeaders.SubscriptionAutoUpdateOpenEnable to "1",
+                    HappHeaders.NOTIFICATION_SUBS_EXPIRE to "1",
+                    HappHeaders.HIDE_SETTINGS to "1",
+                    HappHeaders.SUBSCRIPTION_AUTO_UPDATE_OPEN_ENABLE to "1",
                 )
 
                 Environment.happProviderId?.let {
-                    headersMap += HappHeaders.ProviderId to it
+                    headersMap += HappHeaders.PROVIDER_ID to it
+                }
+
+                Environment.happRoutingBase64?.let { routing ->
+                    headersMap += HappHeaders.ROUTING to routing
                 }
             }
 

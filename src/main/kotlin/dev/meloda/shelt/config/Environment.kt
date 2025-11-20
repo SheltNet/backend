@@ -1,6 +1,7 @@
 package dev.meloda.shelt.config
 
 import dev.meloda.shelt.common.getEnvOrNull
+import dev.meloda.shelt.common.toUUID
 import dev.meloda.shelt.utils.Utils
 import io.ktor.server.application.*
 import java.io.File
@@ -72,6 +73,14 @@ object Environment {
 
     val happProviderId: String? by lazy {
         get("HAPP_PROVIDER_ID", "").trim().ifEmpty { null }
+    }
+
+    val happRoutingBase64: String? by lazy {
+        get("HAPP_ROUTING_BASE64", "").trim().ifEmpty { null }
+    }
+
+    val adminIds: List<UUID> by lazy {
+        get("ADMIN_IDS", "").trim().ifEmpty { null }?.split(",")?.map(String::toUUID) ?: emptyList()
     }
 
     val databaseType: DatabaseType by lazy {
