@@ -11,6 +11,7 @@ import dev.meloda.shelt.repository.SubscriptionsRepository
 import dev.meloda.shelt.repository.UserNodesRepository
 import dev.meloda.shelt.repository.UserRepository
 import dev.meloda.shelt.utils.Utils
+import dev.meloda.shelt.utils.Utils.toBase64
 import io.ktor.http.*
 import io.ktor.server.plugins.*
 import io.ktor.server.response.*
@@ -132,10 +133,10 @@ class SubscriptionController(
                             } else null
                         }
 
-                    val body = lines.joinToString("\n")
-                    val b64 = Base64.getEncoder().encodeToString(body.toByteArray())
+                    val body = lines.joinToString("\n") +
+                            if (isHapp && Environment.happProviderId != null) "\n#providerId ${Environment.happProviderId}" else ""
                     call.response.headers.append(HttpHeaders.CacheControl, "no-store")
-                    call.respondText(b64, ContentType.Text.Plain)
+                    call.respondText(body.toBase64(), ContentType.Text.Plain)
                 }
 
                 "clash" -> {

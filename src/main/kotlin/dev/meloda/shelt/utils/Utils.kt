@@ -38,6 +38,10 @@ object Utils {
         return hashString(this, "SHA-256")
     }
 
+    fun String.toBase64(): String {
+        return Base64.getEncoder().encodeToString(this.toByteArray())
+    }
+
     fun hashString(input: String, algorithm: String): String {
         return MessageDigest
             .getInstance(algorithm)
@@ -230,7 +234,7 @@ object Utils {
             add("fp=chrome")
         }.joinToString("&")
 
-        return "vless://$realityUuid@${node.url}:${node.port}?$qp#${"${node.name} ${node.location.flag}${if (isHapp && !node.description.isNullOrEmpty()) "?serverDescription=${node.description}" else ""}"}"
+        return "vless://$realityUuid@${node.url}:${node.port}?$qp#${"${node.name} ${node.location.flag}${if (isHapp && !node.description.isNullOrEmpty()) "?serverDescription=${node.description.toBase64()}" else ""}"}"
     }
 
     fun clashProxyYaml(uuid: UUID, node: NodeEntity): String = buildString {
@@ -268,6 +272,10 @@ object Utils {
             appendLine("socks-port: 7891")
             appendLine("allow-lan: false")
             appendLine("mode: Rule")
+            appendLine("geodata-mode: true")
+            appendLine("geox-url:")
+            appendLine("    geoip: \"https://github.com/v2fly/geoip/releases/latest/download/geoip.dat\"")
+            appendLine("    geosite: \"https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat\"")
             appendLine("log-level: info")
             appendLine("")
             appendLine("proxies:")
@@ -283,7 +291,15 @@ object Utils {
             appendLine("    proxies: [Auto, $names, DIRECT]")
             appendLine("")
             appendLine("rules:")
-            appendLine("  - GEOIP,CN,DIRECT")
+
+            appendLine("  - GEOSITE,private,DIRECT,no-resolve")
+            appendLine("  - GEOIP,private,DIRECT,no-resolve")
+
+            appendLine("  - GEOSITE,category-ru,DIRECT")
+            appendLine("  - GEOIP,ru,DIRECT")
+
+            appendLine("  - GEOSITE,apple,DIRECT")
+
             appendLine("  - MATCH,Select")
         }
     }
