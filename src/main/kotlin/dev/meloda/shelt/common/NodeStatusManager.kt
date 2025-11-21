@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 
 class NodeStatusManager(
     private val nodeRepository: NodeRepository,
-    private val httpClient: HttpClient
+    private val httpClient: HttpClient,
 ) : CoroutineScope {
 
     private val exceptionHandler =
@@ -71,15 +71,21 @@ class NodeStatusManager(
             logger.debugTag(TAG, "STATUS FOR NODE {}\n{}", node.id, response)
 
             if (response != null) {
-                nodeRepository.update(
-                    node.id,
-                    UpdateNodeEntity(status = (if (response.xrayUp) NodeStatus.ACTIVE else NodeStatus.ERROR).asField())
-                )
+                val newStatus = if (response.xrayUp) NodeStatus.ACTIVE else NodeStatus.ERROR
+                if (node.status != newStatus) {
+                    nodeRepository.update(
+                        id = node.id,
+                        entity = UpdateNodeEntity(status = newStatus.asField())
+                    )
+                }
             } else {
-                nodeRepository.update(
-                    node.id,
-                    UpdateNodeEntity(status = NodeStatus.UNKNOWN.asField())
-                )
+                val newStatus = NodeStatus.UNKNOWN
+                if (node.status != newStatus) {
+                    nodeRepository.update(
+                        id = node.id,
+                        entity = UpdateNodeEntity(status = newStatus.asField())
+                    )
+                }
             }
         }
     }
