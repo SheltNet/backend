@@ -2,10 +2,12 @@ package dev.meloda.shelt.controller
 
 import dev.meloda.shelt.base.Controller
 import dev.meloda.shelt.common.*
+import dev.meloda.shelt.common.Field.Missing.asField
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.model.UserStatus
 import dev.meloda.shelt.model.entity.NodeEntity
 import dev.meloda.shelt.model.entity.SubscriptionEntity
+import dev.meloda.shelt.model.entity.UpdateUserEntity
 import dev.meloda.shelt.repository.NodeRepository
 import dev.meloda.shelt.repository.SubscriptionsRepository
 import dev.meloda.shelt.repository.UserNodesRepository
@@ -41,6 +43,18 @@ class SubscriptionController(
 
             val type = call.request.queryParameters["type"]
             val userAgent: String = call.request.headers["User-Agent"].orEmpty()
+
+            val hwIdString: String = call.request.headers[SubscriptionsHeaders.X_HWID]
+                ?: call.request.headers[SubscriptionsHeaders.X_HWID.uppercase()] ?: ""
+
+            val userHwIds = currentUser.hwIds?.split(",")?.toSet() ?: emptySet()
+            val newHwIds = userHwIds.toMutableSet().also { it.add(hwIdString) }.toSet()
+            if (userHwIds != newHwIds) {
+                userRepository.update(
+                    userId,
+                    UpdateUserEntity(hwIds = newHwIds.joinToString(",").asField(currentUser.hwIds))
+                )
+            }
 
             val subType = type?.takeIf { it in listOf("xray", "clash") } ?: run {
                 if (userAgent.lowercase().contains("clash")) {

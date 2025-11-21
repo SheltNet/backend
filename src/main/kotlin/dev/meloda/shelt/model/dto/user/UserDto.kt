@@ -22,6 +22,7 @@ data class UserDto(
     val paying: Boolean,
     val notifyDays: String?,
     val showQrCode: Boolean,
+    val hwIds: String?
 ) {
     fun mapToEntity(): UserEntity = UserEntity(
         id = id.toUUID(),
@@ -38,5 +39,6 @@ data class UserDto(
         paying = paying,
         notifyDays = notifyDays,
         showQrCode = showQrCode,
+        hwIds = hwIds
     )
 }

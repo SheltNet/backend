@@ -9,19 +9,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class UpdateUserDto(
     val title: Field<String> = Field.Missing,
-    val status: String? = null,
-    val paying: Boolean? = null,
+    val status: Field<String> = Field.Missing,
+    val paying: Field<Boolean> = Field.Missing,
     val notifyDays: Field<String> = Field.Missing,
-    val showQrCode: Boolean? = null,
+    val showQrCode: Field<Boolean> = Field.Missing,
     val expiredAt: Field<String> = Field.Missing,
     val totalTraffic: Field<Long> = Field.Missing,
-    val price: Int? = null,
-    val download: Long? = null,
-    val upload: Long? = null,
+    val price: Field<Int> = Field.Missing,
+    val download: Field<Long> = Field.Missing,
+    val upload: Field<Long> = Field.Missing,
 ) {
     fun mapToEntity(): UpdateUserEntity = UpdateUserEntity(
         title = title,
-        status = status?.let(UserStatus::valueOf),
+        status = status.mapTo(UserStatus::valueOf),
         expiredAt = expiredAt.mapTo(Instant::parse),
         totalTraffic = totalTraffic,
         download = download,

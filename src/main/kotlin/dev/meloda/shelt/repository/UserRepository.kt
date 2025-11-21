@@ -174,14 +174,15 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
 
     override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateUserEntity) {
         this.setIfExists(UsersTable.title, entity.title)
-        this.setIfNotNull(UsersTable.status, entity.status)
+        this.setIfExists(UsersTable.status, entity.status)
         this.setIfExists(UsersTable.notifyDays, entity.notifyDays)
-        this.setIfNotNull(UsersTable.paying, entity.paying)
+        this.setIfExists(UsersTable.paying, entity.paying)
         this.setIfExists(UsersTable.expiredAt, entity.expiredAt)
         this.setIfExists(UsersTable.totalTraffic, entity.totalTraffic)
-        this.setIfNotNull(UsersTable.showQr, entity.showQrCode)
-        this.setIfNotNull(UsersTable.download, entity.download)
-        this.setIfNotNull(UsersTable.upload, entity.upload)
+        this.setIfExists(UsersTable.showQr, entity.showQrCode)
+        this.setIfExists(UsersTable.download, entity.download)
+        this.setIfExists(UsersTable.upload, entity.upload)
+        this.setIfExists(UsersTable.hwids, entity.hwIds)
         this[UsersTable.updatedAt] = Clock.System.now()
     }
 
@@ -200,5 +201,6 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         paying = row[UsersTable.paying],
         notifyDays = row[UsersTable.notifyDays],
         showQrCode = row[UsersTable.showQr],
+        hwIds = row[UsersTable.hwids]
     )
 }

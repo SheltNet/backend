@@ -20,6 +20,7 @@ data class UserEntity(
     val paying: Boolean,
     val notifyDays: String?,
     val showQrCode: Boolean,
+    val hwIds: String?
 ) {
     fun mapToDomain(): User = User(
         id = id,
@@ -36,5 +37,6 @@ data class UserEntity(
         paying = paying,
         notifyDays = notifyDays,
         showQrCode = showQrCode,
+        hwIds = hwIds
     )
 }

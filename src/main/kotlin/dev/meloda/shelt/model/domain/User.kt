@@ -20,6 +20,7 @@ data class User(
     val paying: Boolean,
     val notifyDays: String?,
     val showQrCode: Boolean,
+    val hwIds: String?
 ) {
     fun mapToDto(): UserDto = UserDto(
         id = id.toString(),
@@ -36,5 +37,6 @@ data class User(
         paying = paying,
         notifyDays = notifyDays,
         showQrCode = showQrCode,
+        hwIds = hwIds
     )
 }

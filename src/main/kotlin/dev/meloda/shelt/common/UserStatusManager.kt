@@ -1,5 +1,6 @@
 package dev.meloda.shelt.common
 
+import dev.meloda.shelt.common.Field.Missing.asField
 import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.logger
 import dev.meloda.shelt.model.Event
@@ -86,7 +87,7 @@ class UserStatusManager(
         if (userIdsToExpire.isNotEmpty()) {
             logger.debugTag(TAG, "USER IDS TO EXPIRE = [${userIdsToExpire.joinToString()}]")
 
-            userRepository.updateAll(userIdsToExpire, UpdateUserEntity(status = UserStatus.EXPIRED))
+            userRepository.updateAll(userIdsToExpire, UpdateUserEntity(status = UserStatus.EXPIRED.asField()))
 
             val userNodeIds = nodeRepository.getByUserIds(userIdsToExpire).map(NodeEntity::id)
 
@@ -101,7 +102,7 @@ class UserStatusManager(
         if (userIdsToExhaust.isNotEmpty()) {
             logger.debugTag(TAG, "USER IDS TO EXHAUST = [${userIdsToExhaust.joinToString()}]")
 
-            userRepository.updateAll(userIdsToExhaust, UpdateUserEntity(status = UserStatus.EXHAUSTED))
+            userRepository.updateAll(userIdsToExhaust, UpdateUserEntity(status = UserStatus.EXHAUSTED.asField()))
 
             val userNodeIds = nodeRepository.getByUserIds(userIdsToExhaust).map(NodeEntity::id)
 
@@ -118,7 +119,7 @@ class UserStatusManager(
         if (usersIllegallyNotActiveIds.isNotEmpty()) {
             logger.debugTag(TAG, "USER IDS TO ACTIVATE = [${usersIllegallyNotActiveIds.joinToString()}]")
 
-            userRepository.updateAll(usersIllegallyNotActiveIds, UpdateUserEntity(status = UserStatus.ACTIVE))
+            userRepository.updateAll(usersIllegallyNotActiveIds, UpdateUserEntity(status = UserStatus.ACTIVE.asField()))
 
             val userNodeIds = nodeRepository.getByUserIds(usersIllegallyNotActiveIds).map(NodeEntity::id)
 

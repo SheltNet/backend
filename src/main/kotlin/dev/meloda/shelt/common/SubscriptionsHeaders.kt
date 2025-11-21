@@ -2,6 +2,7 @@ package dev.meloda.shelt.common
 
 object SubscriptionsHeaders {
     const val ANNOUNCE = "announce"
+    const val X_HWID = "x-hwid"
 }
 
 object XrayHeaders {

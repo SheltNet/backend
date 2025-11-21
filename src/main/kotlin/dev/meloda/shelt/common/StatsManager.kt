@@ -121,7 +121,7 @@ class StatsManager(
 
                             userRepository.update(
                                 id = existingUser.id,
-                                entity = UpdateUserEntity(download = newDownload, upload = newUpload)
+                                entity = UpdateUserEntity(download = newDownload.asField(), upload = newUpload.asField())
                             )
                         } else {
                             logger.debugTag(TAG, "USER WITH TITLE '{}' NOT FOUND. SKIPPING STATS UPDATE", user.id)
