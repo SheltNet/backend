@@ -44,16 +44,18 @@ class SubscriptionController(
             val type = call.request.queryParameters["type"]
             val userAgent: String = call.request.headers["User-Agent"].orEmpty()
 
-            val hwIdString: String = call.request.headers[SubscriptionsHeaders.X_HWID]
-                ?: call.request.headers[SubscriptionsHeaders.X_HWID.uppercase()] ?: ""
+            val hwIdString: String? = (call.request.headers[SubscriptionsHeaders.X_HWID]
+                ?: call.request.headers[SubscriptionsHeaders.X_HWID.uppercase()])?.trim().orEmpty().ifEmpty { null }
 
-            val userHwIds = currentUser.hwIds?.split(",")?.toSet() ?: emptySet()
-            val newHwIds = userHwIds.toMutableSet().also { it.add(hwIdString) }.toSet()
-            if (userHwIds != newHwIds) {
-                userRepository.update(
-                    userId,
-                    UpdateUserEntity(hwIds = newHwIds.joinToString(",").asField(currentUser.hwIds))
-                )
+            if (hwIdString != null) {
+                val userHwIds = currentUser.hwIds?.split(",")?.toSet() ?: emptySet()
+                val newHwIds = userHwIds.toMutableSet().also { it.add(hwIdString) }.toSet()
+                if (userHwIds != newHwIds) {
+                    userRepository.update(
+                        userId,
+                        UpdateUserEntity(hwIds = newHwIds.joinToString(",").asField(currentUser.hwIds))
+                    )
+                }
             }
 
             val subType = type?.takeIf { it in listOf("xray", "clash") } ?: run {
