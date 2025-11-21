@@ -12,13 +12,16 @@ import dev.meloda.shelt.repository.UserNodesRepository
 import dev.meloda.shelt.repository.UserRepository
 import dev.meloda.shelt.utils.Utils
 import dev.meloda.shelt.utils.Utils.toBase64
+import dev.meloda.shelt.utils.daysPluralizer
 import io.ktor.http.*
 import io.ktor.server.plugins.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.util.*
+import kotlinx.datetime.Clock
 import java.net.URLEncoder
 import java.util.*
+import kotlin.math.abs
 
 class SubscriptionController(
     private val userRepository: UserRepository,
@@ -108,6 +111,22 @@ class SubscriptionController(
 
                 Environment.happRoutingBase64?.let { routing ->
                     headersMap += HappHeaders.ROUTING to routing
+                }
+
+                if (currentUser.paying) {
+                    val now = Clock.System.now()
+                    val expire = currentUser.expiredAt
+                    if (expire != null) {
+                        val diff = expire - now
+                        val days = diff.inWholeDays
+
+                        headersMap += SubscriptionsHeaders.ANNOUNCE to "base64:" +
+                                if (diff.isNegative()) {
+                                    "Истекла ${abs(days)} ${daysPluralizer(days)} назад"
+                                } else {
+                                    "Истекает через $days ${daysPluralizer(days)}"
+                                }.toBase64()
+                    }
                 }
             }
 

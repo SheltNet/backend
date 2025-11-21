@@ -11,6 +11,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.*
+import kotlin.math.abs
 
 object Utils {
 
@@ -40,6 +41,10 @@ object Utils {
 
     fun String.toBase64(): String {
         return Base64.getEncoder().encodeToString(this.toByteArray())
+    }
+
+    fun String.fromBase64(): String {
+        return Base64.getDecoder().decode(this).toString()
     }
 
     fun hashString(input: String, algorithm: String): String {
@@ -298,9 +303,28 @@ object Utils {
             appendLine("  - GEOSITE,category-ru,DIRECT")
             appendLine("  - GEOIP,ru,DIRECT")
 
-            appendLine("  - GEOSITE,apple,DIRECT")
-
             appendLine("  - MATCH,Select")
         }
     }
+
+    fun pluralize(
+        n: Long,
+        one: String,
+        few: String,
+        many: String,
+    ): String {
+        val abs = abs(n)
+        val i = abs % 100
+        if (i in 11..14) return many
+
+        val last = abs % 10
+        if (last == 1L) return one
+        if (last in 2..4) return few
+
+        return many
+    }
+}
+
+val daysPluralizer = { days: Long ->
+    Utils.pluralize(days, "день", "дня", "дней")
 }
