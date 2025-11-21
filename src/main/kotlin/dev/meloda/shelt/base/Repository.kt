@@ -54,7 +54,7 @@ abstract class Repository<
         throw NotImplementedError()
     }
 
-    protected open fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateEntity) {
+    protected open fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateEntity, updateEditTime: Boolean = true) {
         throw NotImplementedError()
     }
 

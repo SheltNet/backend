@@ -1,6 +1,7 @@
 package dev.meloda.shelt.repository
 
 import dev.meloda.shelt.base.Repository
+import dev.meloda.shelt.common.Field
 import dev.meloda.shelt.common.setIfExists
 import dev.meloda.shelt.common.setIfNotNull
 import dev.meloda.shelt.database.SubscriptionsTable
@@ -139,6 +140,38 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         UsersTable.update({ UsersTable.id inList ids }) { it.fillUpdateStatement(entity) } > 0
     }
 
+    suspend fun updateStats(
+        id: UUID,
+        download: Field<Long> = Field.Missing,
+        upload: Field<Long> = Field.Missing,
+    ): Boolean = dbQuery {
+        UsersTable.update({ UsersTable.id eq id }) {
+            it.fillUpdateStatement(
+                entity = UpdateUserEntity(
+                    download = download,
+                    upload = upload
+                ),
+                updateEditTime = false
+            )
+        } == 1
+    }
+
+    suspend fun updateStatsAll(
+        ids: List<UUID>,
+        download: Field<Long> = Field.Missing,
+        upload: Field<Long> = Field.Missing,
+    ): Boolean = dbQuery {
+        UsersTable.update({ UsersTable.id inList ids }) {
+            it.fillUpdateStatement(
+                entity = UpdateUserEntity(
+                    download = download,
+                    upload = upload
+                ),
+                updateEditTime = false
+            )
+        } == 1
+    }
+
     override suspend fun delete(id: UUID): Boolean = dbQuery {
         UsersTable.deleteWhere { UsersTable.id eq id } == 1
     }
@@ -172,7 +205,7 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         this[UsersTable.showQr] = entity.showQrCode
     }
 
-    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateUserEntity) {
+    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateUserEntity, updateEditTime: Boolean) {
         this.setIfExists(UsersTable.title, entity.title)
         this.setIfExists(UsersTable.status, entity.status)
         this.setIfExists(UsersTable.notifyDays, entity.notifyDays)
@@ -183,7 +216,10 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         this.setIfExists(UsersTable.download, entity.download)
         this.setIfExists(UsersTable.upload, entity.upload)
         this.setIfExists(UsersTable.hwids, entity.hwIds)
-        this[UsersTable.updatedAt] = Clock.System.now()
+
+        if (updateEditTime) {
+            this[UsersTable.updatedAt] = Clock.System.now()
+        }
     }
 
     override fun mapResultRow(row: ResultRow): UserEntity = UserEntity(

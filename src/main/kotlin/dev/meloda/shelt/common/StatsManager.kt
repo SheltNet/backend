@@ -5,8 +5,6 @@ import dev.meloda.shelt.config.Environment
 import dev.meloda.shelt.logger
 import dev.meloda.shelt.model.NodeStatsDto
 import dev.meloda.shelt.model.entity.NodeEntity
-import dev.meloda.shelt.model.entity.UpdateNodeEntity
-import dev.meloda.shelt.model.entity.UpdateUserEntity
 import dev.meloda.shelt.repository.NodeRepository
 import dev.meloda.shelt.repository.UserNodesRepository
 import dev.meloda.shelt.repository.UserRepository
@@ -91,12 +89,10 @@ class StatsManager(
                     response.inbound.downlink,
                     response.inbound.uplink
                 )
-                nodeRepository.update(
-                    node.id,
-                    UpdateNodeEntity(
-                        download = newNodeDownload.asField(node.download),
-                        upload = newNodeUpload.asField(node.upload)
-                    )
+                nodeRepository.updateStats(
+                    id = node.id,
+                    download = newNodeDownload.asField(node.download),
+                    upload = newNodeUpload.asField(node.upload)
                 )
 
                 response.users.forEach { user ->
@@ -119,9 +115,10 @@ class StatsManager(
                             val newDownload = existingUser.download + user.downlink
                             val newUpload = existingUser.upload + user.uplink
 
-                            userRepository.update(
+                            userRepository.updateStats(
                                 id = existingUser.id,
-                                entity = UpdateUserEntity(download = newDownload.asField(), upload = newUpload.asField())
+                                download = newDownload.asField(),
+                                upload = newUpload.asField()
                             )
                         } else {
                             logger.debugTag(TAG, "USER WITH TITLE '{}' NOT FOUND. SKIPPING STATS UPDATE", user.id)

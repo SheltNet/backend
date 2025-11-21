@@ -80,12 +80,15 @@ class InviteRepository : Repository<UUID, InviteEntity, InsertInviteEntity, Upda
         this[InvitesTable.title] = entity.title
     }
 
-    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateInviteEntity) {
+    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateInviteEntity, updateEditTime: Boolean) {
         if (entity.used != null) {
             this[InvitesTable.usedAt] = if (entity.used) Clock.System.now() else null
         }
         this.setIfNotNull(InvitesTable.attempts, entity.attempts)
-        this[InvitesTable.updatedAt] = Clock.System.now()
+
+        if (updateEditTime) {
+            this[InvitesTable.updatedAt] = Clock.System.now()
+        }
     }
 
     override fun mapResultRow(row: ResultRow): InviteEntity = InviteEntity(

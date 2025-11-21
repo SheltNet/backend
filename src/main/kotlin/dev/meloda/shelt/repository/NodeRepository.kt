@@ -2,6 +2,7 @@ package dev.meloda.shelt.repository
 
 import dev.meloda.shelt.base.Repository
 import dev.meloda.shelt.common.EncryptUtils
+import dev.meloda.shelt.common.Field
 import dev.meloda.shelt.common.setIfExists
 import dev.meloda.shelt.common.setIfNotNull
 import dev.meloda.shelt.database.InviteNodesTable
@@ -114,6 +115,38 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
         NodesTable.update({ NodesTable.id eq id }) { it.fillUpdateStatement(entity) } == 1
     }
 
+    suspend fun updateStats(
+        id: UUID,
+        download: Field<Long> = Field.Missing,
+        upload: Field<Long> = Field.Missing,
+    ): Boolean = dbQuery {
+        NodesTable.update({ NodesTable.id eq id }) {
+            it.fillUpdateStatement(
+                entity = UpdateNodeEntity(
+                    download = download,
+                    upload = upload
+                ),
+                updateEditTime = false
+            )
+        } == 1
+    }
+
+    suspend fun updateStatsAll(
+        ids: List<UUID>,
+        download: Field<Long> = Field.Missing,
+        upload: Field<Long> = Field.Missing,
+    ): Boolean = dbQuery {
+        NodesTable.update({ NodesTable.id inList ids }) {
+            it.fillUpdateStatement(
+                entity = UpdateNodeEntity(
+                    download = download,
+                    upload = upload
+                ),
+                updateEditTime = false
+            )
+        } == 1
+    }
+
     override suspend fun delete(id: UUID): Boolean = dbQuery {
         NodesTable.deleteWhere { NodesTable.id eq id } == 1
     }
@@ -165,7 +198,7 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
         this[NodesTable.flow] = entity.flow
     }
 
-    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateNodeEntity) {
+    override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateNodeEntity, updateEditTime: Boolean) {
         this.setIfExists(NodesTable.innerName, entity.innerName)
         this.setIfExists(NodesTable.name, entity.name)
         this[NodesTable.description] = entity.description.value()
@@ -184,7 +217,10 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
         this.setIfExists(NodesTable.realityPublicKey, entity.realityPublicKey)
         this.setIfExists(NodesTable.realityShortIds, entity.realityShortIds)
         this.setIfExists(NodesTable.flow, entity.flow)
-        this[NodesTable.updatedAt] = Clock.System.now()
+
+        if (updateEditTime) {
+            this[NodesTable.updatedAt] = Clock.System.now()
+        }
     }
 
     override fun mapResultRow(row: ResultRow): NodeEntity = with(NodesTable) {
