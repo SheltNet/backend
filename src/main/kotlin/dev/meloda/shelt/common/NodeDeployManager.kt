@@ -46,7 +46,7 @@ class NodeDeployManager(
 
         logger.debugTag(TAG, "AUTO DEPLOY STARTED")
 
-        deployAllNodesAsync()
+        deployAllAutoDeployableNodesAsync()
     }
 
     suspend fun deployAllNodes(): List<DeployResult> {
@@ -54,9 +54,9 @@ class NodeDeployManager(
         return deployNodes(nodeIds)
     }
 
-    fun deployAllNodesAsync() {
+    fun deployAllAutoDeployableNodesAsync() {
         launch {
-            val nodeIds = nodeRepository.getAll().map(NodeEntity::id)
+            val nodeIds = nodeRepository.getAllAutoDeployable().map(NodeEntity::id)
             deployNodesAsync(nodeIds)
         }
     }

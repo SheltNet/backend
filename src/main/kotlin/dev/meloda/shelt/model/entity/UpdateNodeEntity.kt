@@ -13,6 +13,7 @@ data class UpdateNodeEntity(
     val apiPort: Field<Int> = Field.Missing,
     val port: Field<Int> = Field.Missing,
     val url: Field<String> = Field.Missing,
+    val autoDeploy: Field<Boolean> = Field.Missing,
     val location: Field<NodeLocation> = Field.Missing,
     val status: Field<NodeStatus> = Field.Missing,
     val realityDest: Field<String> = Field.Missing,

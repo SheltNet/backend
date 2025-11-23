@@ -19,6 +19,7 @@ data class NodeDto(
     val apiPort: Int,
     val port: Int,
     val url: String,
+    val autoDeploy: Boolean,
     val location: String,
     val status: String,
     val createdAt: String,
@@ -42,6 +43,7 @@ data class NodeDto(
         apiPort = apiPort,
         port = port,
         url = url,
+        autoDeploy = autoDeploy,
         location = NodeLocation.valueOf(location),
         status = NodeStatus.valueOf(status),
         createdAt = Instant.parse(createdAt),
@@ -60,10 +62,12 @@ data class NodeDto(
 @Serializable
 data class CreateNodeDto(
     val id: String? = null,
-    val name: String,
     val innerName: String,
+    val name: String,
+    val description: String?,
     val ip: String,
     val port: Int,
+    val apiUrl: String,
     val apiPort: Int,
     val url: String,
     val location: String? = null,
@@ -76,10 +80,12 @@ data class CreateNodeDto(
     val flow: String? = null,
 ) {
     fun mapToEntity(): InsertNodeEntity = InsertNodeEntity(
-        name = name,
         innerName = innerName,
+        name = name,
+        description = description,
         ip = ip,
         port = port,
+        apiUrl = apiUrl,
         apiPort = apiPort,
         url = url,
         location = location?.let(NodeLocation::valueOf),

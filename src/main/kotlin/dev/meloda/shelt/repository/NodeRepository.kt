@@ -24,6 +24,12 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
         NodesTable.selectAll().map(::mapResultRow)
     }
 
+    suspend fun getAllAutoDeployable(): List<NodeEntity> = dbQuery {
+        NodesTable.selectAll()
+            .where { NodesTable.autoDeploy eq true }
+            .map(::mapResultRow)
+    }
+
     suspend fun getAllNotDisabled(): List<NodeEntity> = dbQuery {
         NodesTable.selectAll()
             .where { NodesTable.status neq NodeStatus.DISABLED }
@@ -156,12 +162,15 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
     }
 
     override fun UpdateBuilder<Any>.fillInsertStatement(entity: InsertNodeEntity) {
-        this[NodesTable.name] = entity.name
         this[NodesTable.innerName] = entity.innerName
+        this[NodesTable.name] = entity.name
+        this[NodesTable.description] = entity.description
         this[NodesTable.ip] = entity.ip
         this[NodesTable.port] = entity.port
+        this[NodesTable.apiUrl] = entity.apiUrl
         this[NodesTable.apiPort] = entity.apiPort
         this[NodesTable.url] = entity.url
+        this.setIfNotNull(NodesTable.autoDeploy, entity.autoDeploy)
         this.setIfNotNull(NodesTable.location, entity.location)
         this.setIfNotNull(NodesTable.status, entity.status)
         this.setIfNotNull(NodesTable.realityDest, entity.realityDest)
@@ -180,12 +189,15 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
 
     override fun UpdateBuilder<Any>.fillInsertFullStatement(entity: NodeEntity) {
         this[NodesTable.id] = entity.id
-        this[NodesTable.name] = entity.name
         this[NodesTable.innerName] = entity.innerName
+        this[NodesTable.name] = entity.name
+        this[NodesTable.description] = entity.description
         this[NodesTable.ip] = entity.ip
         this[NodesTable.port] = entity.port
+        this[NodesTable.apiUrl] = entity.apiUrl
         this[NodesTable.apiPort] = entity.apiPort
         this[NodesTable.url] = entity.url
+        this[NodesTable.autoDeploy] = entity.autoDeploy
         this[NodesTable.location] = entity.location
         this[NodesTable.status] = entity.status
         this[NodesTable.createdAt] = entity.createdAt
@@ -207,6 +219,7 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
         this.setIfExists(NodesTable.apiUrl, entity.apiUrl)
         this.setIfExists(NodesTable.apiPort, entity.apiPort)
         this.setIfExists(NodesTable.url, entity.url)
+        this.setIfExists(NodesTable.autoDeploy, entity.autoDeploy)
         this.setIfExists(NodesTable.location, entity.location)
         this.setIfExists(NodesTable.status, entity.status)
         this.setIfExists(NodesTable.download, entity.download)
@@ -234,6 +247,7 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
             apiPort = row[apiPort],
             port = row[port],
             url = row[url],
+            autoDeploy = row[autoDeploy],
             location = row[location],
             status = row[status],
             createdAt = row[createdAt],

@@ -15,6 +15,7 @@ object NodesTable : UUIDTable("nodes") {
     val apiUrl = text("api_url")
     val apiPort = integer("api_port").default(45021)
     val url = text("url")
+    val autoDeploy = bool("auto_deploy").default(true)
     val location = enumeration<NodeLocation>("location").default(NodeLocation.UNKNOWN)
     val status = enumeration<NodeStatus>("status").default(NodeStatus.UNKNOWN)
     val createdAt = timestamp("created_at").defaultExpression(CurrentTimestamp)

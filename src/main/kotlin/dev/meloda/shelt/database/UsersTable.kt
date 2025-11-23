@@ -19,5 +19,5 @@ object UsersTable : UUIDTable("users") {
     val paying = bool("paying").default(true)
     val notifyDays = text("notify_days").nullable().default("0")
     val showQr = bool("show_qr").default(true)
-    val hwids = text("hwids").nullable().default(null)
+    val hwIds = text("hwids").nullable().default(null)
 }

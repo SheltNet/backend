@@ -192,6 +192,7 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
     override fun UpdateBuilder<Any>.fillInsertFullStatement(entity: UserEntity) {
         this[UsersTable.id] = entity.id
         this[UsersTable.telegramId] = entity.telegramId
+        this[UsersTable.title] = entity.title
         this[UsersTable.status] = entity.status
         this[UsersTable.createdAt] = entity.createdAt
         this[UsersTable.registeredAt] = entity.registeredAt ?: Clock.System.now()
@@ -203,19 +204,20 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         this[UsersTable.paying] = entity.paying
         this[UsersTable.notifyDays] = entity.notifyDays ?: "0"
         this[UsersTable.showQr] = entity.showQrCode
+        this[UsersTable.hwIds] = entity.hwIds
     }
 
     override fun UpdateBuilder<Any>.fillUpdateStatement(entity: UpdateUserEntity, updateEditTime: Boolean) {
         this.setIfExists(UsersTable.title, entity.title)
         this.setIfExists(UsersTable.status, entity.status)
-        this.setIfExists(UsersTable.notifyDays, entity.notifyDays)
-        this.setIfExists(UsersTable.paying, entity.paying)
         this.setIfExists(UsersTable.expiredAt, entity.expiredAt)
         this.setIfExists(UsersTable.totalTraffic, entity.totalTraffic)
-        this.setIfExists(UsersTable.showQr, entity.showQrCode)
         this.setIfExists(UsersTable.download, entity.download)
         this.setIfExists(UsersTable.upload, entity.upload)
-        this.setIfExists(UsersTable.hwids, entity.hwIds)
+        this.setIfExists(UsersTable.paying, entity.paying)
+        this.setIfExists(UsersTable.notifyDays, entity.notifyDays)
+        this.setIfExists(UsersTable.showQr, entity.showQrCode)
+        this.setIfExists(UsersTable.hwIds, entity.hwIds)
 
         if (updateEditTime) {
             this[UsersTable.updatedAt] = Clock.System.now()
@@ -237,6 +239,6 @@ class UserRepository : Repository<UUID, UserEntity, InsertUserEntity, UpdateUser
         paying = row[UsersTable.paying],
         notifyDays = row[UsersTable.notifyDays],
         showQrCode = row[UsersTable.showQr],
-        hwIds = row[UsersTable.hwids]
+        hwIds = row[UsersTable.hwIds]
     )
 }
