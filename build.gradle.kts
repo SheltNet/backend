@@ -16,6 +16,14 @@ application {
 }
 
 repositories {
+    val nexusMavenUrl = providers.gradleProperty("NEXUS_MAVEN_URL")
+        .orElse(providers.environmentVariable("NEXUS_MAVEN_URL"))
+        .orNull
+
+    if (!nexusMavenUrl.isNullOrBlank()) {
+        maven(url = uri(nexusMavenUrl))
+    }
+
     mavenCentral()
     maven { url = uri("https://packages.confluent.io/maven/") }
     maven { url = uri("https://jitpack.io") }
