@@ -58,10 +58,14 @@ class SubscriptionController(
                 }
             }
 
+            // TODO: 23.02.2026, Danil Nikolaev: improve
             val subType = type?.takeIf { it in listOf("xray", "clash") } ?: run {
-                if (userAgent.lowercase().contains("clash")) {
-                    "clash"
-                } else "xray"
+                val isHiddify = userAgent.lowercase().startsWith("hiddify")
+                when {
+                    isHiddify -> "xray"
+                    userAgent.lowercase().startsWith("clash") -> "clash"
+                    else -> "xray"
+                }
             }
 
             if (currentUser.status in listOf(UserStatus.DISABLED, UserStatus.NOT_REGISTERED)) {
