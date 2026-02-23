@@ -63,7 +63,7 @@ class SubscriptionController(
                 val isHiddify = userAgent.lowercase().startsWith("hiddify")
                 when {
                     isHiddify -> "xray"
-                    userAgent.lowercase().startsWith("clash") -> "clash"
+                    userAgent.lowercase().contains("clash") -> "clash"
                     else -> "xray"
                 }
             }
