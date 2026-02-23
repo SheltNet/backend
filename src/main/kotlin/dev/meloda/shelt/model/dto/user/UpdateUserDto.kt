@@ -18,6 +18,7 @@ data class UpdateUserDto(
     val price: Field<Int> = Field.Missing,
     val download: Field<Long> = Field.Missing,
     val upload: Field<Long> = Field.Missing,
+    val hwIds: Field<String?> = Field.Missing
 ) {
     fun mapToEntity(): UpdateUserEntity = UpdateUserEntity(
         title = title,
@@ -30,5 +31,6 @@ data class UpdateUserDto(
         notifyDays = notifyDays,
         showQrCode = showQrCode,
         price = price,
+        hwIds = hwIds
     )
 }

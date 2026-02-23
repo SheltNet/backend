@@ -15,5 +15,5 @@ data class UpdateUserEntity(
     val price: Field<Int> = Field.Missing,
     val download: Field<Long> = Field.Missing,
     val upload: Field<Long> = Field.Missing,
-    val hwIds: Field<String> = Field.Missing,
+    val hwIds: Field<String?> = Field.Missing,
 )

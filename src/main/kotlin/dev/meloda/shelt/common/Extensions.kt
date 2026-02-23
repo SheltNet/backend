@@ -112,8 +112,15 @@ fun <S : Any, O : Any> UpdateBuilder<O>.setIfExists(column: Column<S>, value: Fi
     }
 }
 
-@JvmName("setIfExistsNullableValue")
+@JvmName("setIfExistsNullableColumn")
 fun <S : Any, O : Any> UpdateBuilder<O>.setIfExists(column: Column<S?>, value: Field<S>) {
+    if (value.exists()) {
+        this[column] = value.value()
+    }
+}
+
+@JvmName("setIfExistsNullableColumnNullableValue")
+fun <S : Any, O : Any> UpdateBuilder<O>.setIfExists(column: Column<S?>, value: Field<S?>) {
     if (value.exists()) {
         this[column] = value.value()
     }
