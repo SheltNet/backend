@@ -32,6 +32,7 @@ data class NodeDto(
     val flow: String,
     val download: Long,
     val upload: Long,
+    val fingerprint: String?,
 ) {
     fun mapToEntity(): NodeEntity = NodeEntity(
         id = id.toUUID(),
@@ -55,7 +56,8 @@ data class NodeDto(
         realityShortIds = realityShortIds,
         flow = flow,
         download = download,
-        upload = upload
+        upload = upload,
+        fingerprint = fingerprint
     )
 }
 

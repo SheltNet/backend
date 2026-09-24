@@ -31,4 +31,5 @@ object NodesTable : UUIDTable("nodes") {
     val flow = varchar("flow", 64).default("xtls-rprx-vision")
     val download = long("download").default(0)
     val upload = long("upload").default(0)
+    val fingerprint = text("fingerprint").nullable().default("chrome")
 }

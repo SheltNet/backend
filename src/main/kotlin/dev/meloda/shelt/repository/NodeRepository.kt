@@ -259,7 +259,8 @@ class NodeRepository : Repository<UUID, NodeEntity, InsertNodeEntity, UpdateNode
             realityShortIds = row[realityShortIds],
             flow = row[flow],
             download = row[download],
-            upload = row[upload]
+            upload = row[upload],
+            fingerprint = row[fingerprint],
         )
     }
 }

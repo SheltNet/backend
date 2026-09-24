@@ -236,7 +236,7 @@ object Utils {
             if (sid.isNotEmpty()) add("sid=${EncryptUtils.urlEncode(sid)}")
             add("pbk=${EncryptUtils.urlEncode(node.realityPublicKey)}")
             add("alpn=h2")
-            add("fp=chrome")
+            add("fp=${node.fingerprint ?: "chrome"}")
         }.joinToString("&")
 
         return "vless://$realityUuid@${node.url}:${node.port}?$qp#${"${node.name} ${node.location.flag}${if (isHapp && !node.description.isNullOrEmpty()) "?serverDescription=${node.description.toBase64()}" else ""}"}"
@@ -255,7 +255,7 @@ object Utils {
         appendLine("  tls: true")
         appendLine("  servername: $sni")
         appendLine("  packet-encoding: xudp")
-        appendLine("  client-fingerprint: chrome")
+        appendLine("  client-fingerprint: ${node.fingerprint ?: "chrome"}")
         appendLine("  reality-opts:")
         appendLine("    public-key: ${node.realityPublicKey}")
         if (sid.isNotEmpty()) appendLine("    short-id: $sid")

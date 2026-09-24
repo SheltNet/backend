@@ -29,6 +29,7 @@ data class NodeEntity(
     val flow: String,
     val download: Long,
     val upload: Long,
+    val fingerprint: String?
 ) {
     fun mapToDomain(): Node = Node(
         id = id,
@@ -52,6 +53,7 @@ data class NodeEntity(
         realityShortIds = realityShortIds,
         flow = flow,
         download = download,
-        upload = upload
+        upload = upload,
+        fingerprint = fingerprint
     )
 }

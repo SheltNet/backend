@@ -29,6 +29,7 @@ data class Node(
     val flow: String,
     val download: Long,
     val upload: Long,
+    val fingerprint: String?
 ) {
     fun mapToDto(): NodeDto = NodeDto(
         id = id.toString(),
@@ -52,6 +53,7 @@ data class Node(
         realityShortIds = realityShortIds,
         flow = flow,
         download = download,
-        upload = upload
+        upload = upload,
+        fingerprint = fingerprint
     )
 }
