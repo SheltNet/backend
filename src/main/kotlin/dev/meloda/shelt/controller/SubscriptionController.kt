@@ -121,8 +121,8 @@ class SubscriptionController(
             if (isHapp) {
                 headersMap += mapOf(
                     HappHeaders.NOTIFICATION_SUBS_EXPIRE to "1",
-                    HappHeaders.HIDE_SETTINGS to "1",
-                    HappHeaders.SUBSCRIPTION_AUTO_UPDATE_OPEN_ENABLE to "1",
+//                    HappHeaders.HIDE_SETTINGS to "1",
+//                    HappHeaders.SUBSCRIPTION_AUTO_UPDATE_OPEN_ENABLE to "1",
                 )
 
                 Environment.happProviderId?.let {
