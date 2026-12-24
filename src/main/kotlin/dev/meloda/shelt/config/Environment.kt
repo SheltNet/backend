@@ -100,7 +100,7 @@ object Environment {
     }
 
     val postgresPassword: String by lazy {
-        get("POSTGRES_PASSWORD", "postgres")
+        require<String>("POSTGRES_PASSWORD").also { check(it.isNotBlank()) { "POSTGRES_PASSWORD is blank" } }
     }
 
     val profileTitle: String? by lazy {
