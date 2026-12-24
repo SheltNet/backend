@@ -39,6 +39,12 @@ kotlin {
     }
 }
 
+ktor {
+    fatJar {
+        archiveFileName.set("app.jar")
+    }
+}
+
 dependencies {
     implementation(libs.koin.ktor)
 

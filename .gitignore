@@ -37,3 +37,16 @@ out/
 
 config/
 data/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Runtime
+backend/config/
+backend/data/
+
+# Local configuration
+*.local
+local.properties
