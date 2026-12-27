@@ -9,7 +9,7 @@ The service uses Ktor on Java 21 and Exposed for database access. The Docker Com
 Install Docker with the Compose plugin, then copy the example configuration.
 
 ```sh
-cp env.example .env
+cp .env.example .env
 ```
 
 Set `POSTGRES_PASSWORD`, `API_KEY`, and `NODE_BEARER` in `.env` before starting. Replace the example values with distinct secrets. Keep `.env` local.
@@ -28,7 +28,7 @@ The versioned API starts at `/api/v1`. Protected routes expect an `Authorization
 | `IMAGE` | Backend image name. Defaults to `shelt-backend:local`. |
 | `LOG_LEVEL` | Application log level. Defaults to `INFO`. |
 
-Compose stores configuration under `backend/config/` and persistent data under `backend/data/`. See [env.example](env.example) for the other settings.
+Compose stores configuration under `backend/config/` and persistent data under `backend/data/`. See [.env.example](.env.example) for the other settings.
 
 ### Run a published image
 

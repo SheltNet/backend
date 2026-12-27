@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ${IMAGE:-shelt-backend:local}
+    image: ${IMAGE:-gitea.mlgt.ru/sheltnet/backend:master}
     build:
       context: .
       dockerfile: Dockerfile
