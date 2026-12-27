@@ -19,7 +19,7 @@ docker compose up -d --build
 curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
-The versioned API starts at `/api/v1`. Protected routes expect an `X-API-KEY` header. The health endpoint checks the database and returns `{"ok":true}` when the check passes.
+The versioned API starts at `/api/v1`. Protected routes expect an `Authorization: Bearer <token>` header. The health endpoint checks the database and returns `{"ok":true}` when the check passes.
 
 | Variable | Purpose |
 | --- | --- |

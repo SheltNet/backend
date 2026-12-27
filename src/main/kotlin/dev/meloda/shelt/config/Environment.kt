@@ -100,7 +100,7 @@ object Environment {
     }
 
     val postgresPassword: String by lazy {
-        require<String>("POSTGRES_PASSWORD").also { check(it.isNotBlank()) { "POSTGRES_PASSWORD is blank" } }
+        requireNonBlank("POSTGRES_PASSWORD")
     }
 
     val profileTitle: String? by lazy {
@@ -112,7 +112,7 @@ object Environment {
     }
 
     val apiKey: String by lazy {
-        require("API_KEY")
+        requireNonBlank("API_KEY")
     }
 
     val mainBotUsername: String by lazy {
@@ -120,7 +120,7 @@ object Environment {
     }
 
     val nodeBearer: String by lazy {
-        require("NODE_BEARER")
+        requireNonBlank("NODE_BEARER")
     }
 
     val nodeDeployTimeout: Long by lazy {
@@ -128,6 +128,13 @@ object Environment {
     }
 
     fun Application.initEnvironment() {
+        apiKey
+        nodeBearer
+
+        if (databaseType == DatabaseType.POSTGRES) {
+            postgresPassword
+        }
+
         log.info("Docker: $isInDocker")
         log.info("Database type: $databaseType")
     }
@@ -135,6 +142,14 @@ object Environment {
     private inline fun <reified T> require(key: String): T {
         return requireNotNull(get(key)) {
             "No $key was defined in environment"
+        }
+    }
+
+    private fun requireNonBlank(key: String): String {
+        return require<String>(key).also {
+            require(it.isNotBlank()) {
+                "$key must not be blank"
+            }
         }
     }
 
